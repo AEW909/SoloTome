@@ -1,3 +1,16 @@
+import { migrate, newRun, snapshot } from "./library.js";
+import {
+  tabs,
+  heroName,
+  runTitle,
+  adventureList,
+  runList,
+  characterList,
+  characterChoice,
+  startFields,
+  journal,
+  complete,
+} from "./library-ui.js";
 import {
   $,
   main,
@@ -77,6 +90,9 @@ let data = cloud
       id: "sample",
       books: { sample: fresh("The Wolves of Langston") },
     };
+let screen = "Adventures",
+  selectedBook = "",
+  gearId = "";
 let b = data.books[data.id],
   docs = [],
   reading = false,
@@ -90,8 +106,8 @@ function save() {
 const pdf = async (f) => getDocument({ data: await f.arrayBuffer() }).promise;
 async function load(id) {
   let s = data.books[id],
-    f = await file(id);
-  if (!f && id === "sample" && import.meta.env.DEV) {
+    f = await file(s.adventureId);
+  if (!f && s.adventureId === "sample" && import.meta.env.DEV) {
     const res = await fetch(
       "/Adventures/The%20Wolves%20of%20Langston%20v1.5%20(tablet%20or%20computer).pdf",
     );
@@ -101,21 +117,14 @@ async function load(id) {
   if (!f) {
     if (id === "sample") {
       delete data.books.sample;
+      delete data.adventures.sample;
+      delete data.id;
       return home();
     }
     throw Error("PDF unavailable");
   }
   const doc = await pdf(f),
-    sheet = await file(
-      cloud ? s.sheetKey : id + "-sheet",
-      undefined,
-      "character sheet",
-    );
-  docs.forEach((d) => d?.loadingTask.destroy());
-  docs = [doc, sheet ? await pdf(sheet) : null];
-  b = s;
-  data.id = id;
-  save();
+    sheet = await file(s.sheetKey, undefined, "character sheet");
   const page = await doc.getPage(1),
     canvas = document.createElement("canvas"),
     viewport = page.getViewport({
@@ -128,7 +137,13 @@ async function load(id) {
     canvasContext: canvas.getContext("2d"),
     viewport,
   }).promise;
+  const next = [doc, sheet ? await pdf(sheet) : null];
   cover = canvas.toDataURL("image/jpeg", 0.9);
+  docs.forEach((d) => d?.loadingTask.destroy());
+  docs = next;
+  b = s;
+  data.id = id;
+  save();
   home();
 }
 const titles = ["Character", "Inventory", "Journal", "Dice"],
@@ -138,72 +153,91 @@ function home() {
   panel = "";
   side = 0;
   stopReader();
-  let others = Object.keys(data.books).filter((id) => id !== data.id);
+
   main.innerHTML =
     '<header><div class="brand">' +
     icon("book-open") +
     "Solo Tome</div>" +
     btn("new", "Add adventure", "plus") +
     '</header><div class="wrap">' +
-    (docs[0]
-      ? '<section class="hero"><img class="book" alt="Book cover" src="' +
-        cover +
-        '"><div>' +
-        tag(b.started ? "Continue reading" : "Featured adventure") +
-        "<h1>" +
-        esc(b.title) +
-        "</h1><p>" +
-        (b.started ? "Page " + b.pos[0].page + " of " : "") +
-        docs[0].numPages +
-        (b.started ? "" : " pages") +
-        " &nbsp; · &nbsp; " +
-        (b.name ? esc(b.name) + " · Level " + b.level : "Solo adventure") +
-        "</p>" +
-        btn(
-          "read",
-          b.started ? "Resume adventure" : "Begin adventure",
-          "book-open",
-          "primary",
-        ) +
-        '</div></section><h2 class="line">Adventure tools</h2><div class="grid">' +
-        titles
-          .slice(0, 3)
-          .map((t, i) =>
-            btn(
-              "open:" + i,
-              "<span>" +
-                t +
-                "<small>" +
-                [
-                  b.name
-                    ? esc(b.name) + " · " + b.hp + "/" + b.max + " HP"
-                    : "Set up your character",
-                  b.items.length
-                    ? b.items.length + " items"
-                    : "Items & resources",
-                  b.notes.length
-                    ? b.notes.length + " entries"
-                    : "Notes & bookmarks",
-                ][i] +
-                "</small></span>" +
-                icon("chevron-right"),
-              symbols[i],
-              "card",
-            ),
-          )
-          .join("") +
-        "</div>"
-      : '<section class="hero"><div>' +
-        tag("Your private library") +
-        "<h1>Begin your story</h1><p>Add your adventure PDF and an optional character sheet.<br>Sign in on any device to pick up where you left off.</p>" +
-        btn("new", "Import PDF", "book-open", "primary") +
-        "</div></section>") +
-    (others.length
-      ? tag("Other adventures") +
-        others
-          .map((id) => btn("load:" + id, esc(data.books[id].title), "library"))
-          .join("")
-      : "") +
+    tabs(screen) +
+    (screen === "Characters"
+      ? characterList(data)
+      : screen === "Playthroughs"
+        ? runList(data, selectedBook)
+        : (docs[0]
+            ? '<section class="hero"><img class="book" alt="Book cover" src="' +
+              cover +
+              '"><div>' +
+              tag(
+                b.completed
+                  ? "Completed"
+                  : b.started
+                    ? "Most recently played"
+                    : "Featured adventure",
+              ) +
+              "<h1>" +
+              esc(b.title) +
+              "</h1>" +
+              heroName(b) +
+              "<p>" +
+              runTitle(b) +
+              " · " +
+              (b.started
+                ? "Page " + b.pos[0].page + " of " + docs[0].numPages
+                : docs[0].numPages + " pages") +
+              "</p>" +
+              (b.completed
+                ? btn(
+                    "journal:" + data.id,
+                    "View journal",
+                    "notebook-pen",
+                    "primary",
+                  )
+                : btn(
+                    "read",
+                    b.started ? "Resume adventure" : "Begin adventure",
+                    "book-open",
+                    "primary",
+                  )) +
+              "</div></section>" +
+              (b.completed
+                ? ""
+                : '<h2 class="line">Adventure tools</h2><div class="grid">' +
+                  titles
+                    .slice(0, 3)
+                    .map((t, i) =>
+                      btn(
+                        "open:" + i,
+                        "<span>" +
+                          t +
+                          "<small>" +
+                          [
+                            b.name
+                              ? esc(b.name) + " · " + b.hp + "/" + b.max + " HP"
+                              : "Set up your character",
+                            b.items.length
+                              ? b.items.length +
+                                (b.items.length === 1 ? " item" : " items")
+                              : "Items & resources",
+                            b.notes.length
+                              ? b.notes.length +
+                                (b.notes.length === 1 ? " entry" : " entries")
+                              : "Notes & bookmarks",
+                          ][i] +
+                          "</small></span>" +
+                          icon("chevron-right"),
+                        symbols[i],
+                        "card",
+                      ),
+                    )
+                    .join("") +
+                  "</div>")
+            : '<section class="hero"><div>' +
+              tag("Your private library") +
+              "<h1>Begin your story</h1><p>Add your adventure PDF and an optional character sheet.<br>Sign in on any device to pick up where you left off.</p>" +
+              btn("new", "Import PDF", "book-open", "primary") +
+              "</div></section>") + adventureList(data)) +
     (cloud ? accountBar() : tag("Local preview · Saved on this device")) +
     '<p class="dedication">Made with love for Sarah Wilkinson, using AI without stealing anyone’s work!</p>' +
     "</div>";
@@ -299,9 +333,9 @@ function renderShell(doc) {
     "</footer></div>";
   icons();
 }
-function setup() {
+function setup(target = b, templateId = "", attached = docs[1]) {
   form(
-    "Character",
+    templateId ? "Library character" : "Playthrough character",
     field(
       "sheet",
       "Replace or attach character PDF",
@@ -309,25 +343,31 @@ function setup() {
       "file",
       'accept="application/pdf"',
     ) +
-      (docs[1]
+      (attached
         ? '<button type="button" id="scan">Read attached sheet</button>'
         : "") +
       '<p id="import-status" role="status">Choose a D&amp;D Beyond export to fill these fields, or enter your stats manually.</p>' +
-      field("name", "Character name", b.name) +
-      row(
-        num("level", "Level", b.level),
-        num("ac", "AC", b.ac),
-        num("init", "Initiative", b.init, -99),
+      field(
+        "name",
+        "Character name",
+        target.name,
+        "text",
+        templateId ? "required" : "",
       ) +
       row(
-        num("hp", "HP", b.hp),
-        num("max", "Max HP", b.max, 1),
-        num("temp", "Temp HP", b.temp),
+        num("level", "Level", target.level),
+        num("ac", "AC", target.ac),
+        num("init", "Initiative", target.init, -99),
+      ) +
+      row(
+        num("hp", "HP", target.hp),
+        num("max", "Max HP", target.max, 1),
+        num("temp", "Temp HP", target.temp),
       ) +
       tag("Maximum spell slots") +
       '<div class="grid">' +
       Array.from({ length: 9 }, (_, i) =>
-        num("s" + i, "Level " + (i + 1), b.slots[i]?.max || 0),
+        num("s" + i, "Level " + (i + 1), target.slots[i]?.max || 0),
       ).join("") +
       "</div>" +
       groups
@@ -337,13 +377,13 @@ function setup() {
             ["Abilities", "Skills", "Saving throws"][i] +
             '</summary><div class="stat-grid">' +
             (i === 0
-              ? abilityInputs(b)
+              ? abilityInputs(target)
               : g
                   .map((k) =>
                     num(
                       k,
                       k + (skillAbility[k] ? " · " + skillAbility[k] : ""),
-                      b.mods[k] || 0,
+                      target.mods[k] || 0,
                       -99,
                     ),
                   )
@@ -355,44 +395,134 @@ function setup() {
       if (+d.hp > +d.max) throw Error("HP exceeds maximum");
       if (d.sheet.size) {
         const doc = await pdf(d.sheet);
-        const key = cloud ? crypto.randomUUID() : data.id + "-sheet";
+        const key = crypto.randomUUID();
         await file(key, d.sheet, "character sheet");
-        b.sheetKey = key;
-        docs[1]?.loadingTask.destroy();
-        docs[1] = doc;
-        b.pos[1] = { page: 1, z: 1 };
+        target.sheetKey = key;
+        if (templateId) await doc.loadingTask.destroy();
+        else {
+          docs[1]?.loadingTask.destroy();
+          docs[1] = doc;
+          target.pos[1] = { page: 1, z: 1 };
+        }
       }
-      b.name = d.name;
+      target.name = d.name;
       for (const k of ["level", "ac", "init", "hp", "max", "temp"])
-        b[k] = +d[k];
-      b.scores = {};
+        target[k] = +d[k];
+      target.scores = {};
       for (const key of groups[0])
-        if (d["score" + key]) b.scores[key] = +d["score" + key];
-      groups.flat().forEach((k) => (b.mods[k] = +d[k]));
-      b.slots = Array.from({ length: 9 }, (_, i) => {
+        if (d["score" + key]) target.scores[key] = +d["score" + key];
+      groups.flat().forEach((k) => (target.mods[k] = +d[k]));
+      target.slots = Array.from({ length: 9 }, (_, i) => {
         const max = Math.min(99, +d["s" + i]),
-          old = b.slots[i];
+          old = target.slots[i];
         return {
           max,
           count: Math.max(0, max - (old ? old.max - old.count : 0)),
         };
       });
+      if (templateId) data.characters[templateId] = snapshot(target);
+      else if (!target.characterId && target.name) {
+        target.characterId = crypto.randomUUID();
+        data.characters[target.characterId] = snapshot(
+          target,
+          target.items.filter((i) => !i.quest),
+        );
+      }
       if (side) await show();
     },
   );
-  bindImporter(modal.querySelector("form"), b, docs[1], pdf);
+  if (templateId && attached)
+    modal.addEventListener("close", () => attached.loadingTask.destroy(), {
+      once: true,
+    });
+  bindImporter(modal.querySelector("form"), target, attached, pdf);
 }
 
 function tray(t) {
   panel = t;
   renderTray(t, b, docs, () => tray(""));
 }
+function gear() {
+  const c = data.characters[gearId];
+  modal.innerHTML =
+    row("<h2>Starting inventory</h2>", btn("cancel", "", "x", "ghost")) +
+    heroName(c) +
+    btn("gearItem:", "Add item", "plus") +
+    c.items
+      .map((it, i) => row(esc(it.name), btn("gearItem:" + i, "Edit")))
+      .join("");
+  icons();
+  modal.showModal();
+}
 async function act(action) {
   const [a, k, j] = action.split(":");
   if (a === "logout") return logout();
   if (a === "refresh") return refresh();
   if (a === "cancel") return modal.close();
-  if (a === "load") return load(k);
+  if (a === "tab") {
+    screen = k;
+    selectedBook = "";
+    gearId = "";
+    return home();
+  }
+  if (a === "book") {
+    screen = "Playthroughs";
+    selectedBook = k;
+    return home();
+  }
+  if (a === "journal") return journal(data.books[k]);
+  if (a === "finish") return complete(data, k, form);
+  if (a === "reopen") {
+    data.books[k].completed = false;
+    save();
+    return home();
+  }
+  if (a === "resume") {
+    await load(k);
+    screen = "Adventures";
+    selectedBook = "";
+    return act("read");
+  }
+  if (a === "start") {
+    if (!Object.keys(data.adventures).length) return act("new");
+    return form(
+      "New playthrough",
+      startFields(data, k, j),
+      async (d) => {
+        const id = newRun(data, d.book, d.character, d.label);
+        try {
+          await load(id);
+        } catch (e) {
+          delete data.books[id];
+          throw e;
+        }
+        screen = "Adventures";
+        selectedBook = "";
+        return d.character ? () => act("read") : () => setup();
+      },
+      "Start playthrough",
+    );
+  }
+  if (a === "hero") {
+    const character = k ? structuredClone(data.characters[k]) : fresh("");
+    const sheet = character.sheetKey
+      ? await file(character.sheetKey, undefined, "character sheet")
+      : null;
+    return setup(
+      character,
+      k || crypto.randomUUID(),
+      sheet ? await pdf(sheet) : null,
+    );
+  }
+  if (a === "gear") {
+    gearId = k;
+    return gear();
+  }
+  if (a === "gearItem") {
+    modal.close();
+    return act("item:" + k + ":" + gearId);
+  }
+
   if (a === "new")
     return form(
       "Add adventure",
@@ -404,16 +534,19 @@ async function act(action) {
           "file",
           'accept="application/pdf" required',
         ) +
+        characterChoice(data) +
         field(
           "sheet",
-          "Character PDF (optional)",
+          "New character PDF (optional)",
           "",
           "file",
           'accept="application/pdf"',
         ),
       async (d) => {
         const id = crypto.randomUUID();
-        const sheetKey = cloud ? crypto.randomUUID() : id + "-sheet";
+        if (d.sheet.size && d.character)
+          throw Error("Choose a library character or attach a new PDF.");
+        const sheetKey = crypto.randomUUID();
         for (const [key, f] of [
           [id, d.book],
           [sheetKey, d.sheet],
@@ -423,16 +556,26 @@ async function act(action) {
             await doc.loadingTask.destroy();
             await file(key, f, key === id ? "adventure" : "character sheet");
           }
-        data.books[id] = fresh(d.title);
-        if (d.sheet.size) data.books[id].sheetKey = sheetKey;
-        await load(id);
-        if (d.sheet.size) return setup;
+        data.adventures[id] = { title: d.title };
+        const runId = newRun(data, id, d.character);
+        if (d.sheet.size) data.books[runId].sheetKey = sheetKey;
+        try {
+          await load(runId);
+        } catch (e) {
+          delete data.books[runId];
+          delete data.adventures[id];
+          throw e;
+        }
+        screen = "Adventures";
+        selectedBook = "";
+        if (d.sheet.size) return () => setup();
       },
     );
   if (a === "home") return home();
   if (a === "read" || a === "open") {
     reading = true;
     b.started = true;
+    b.lastPlayed = Date.now();
     show();
     if (k !== undefined) {
       tray(titles[k]);
@@ -525,7 +668,8 @@ async function act(action) {
     );
   }
   if (a === "item") {
-    const it = b.items[k] || { pin: panel === "Character" };
+    const items = j ? data.characters[j].items : b.items;
+    const it = items[k] || { pin: panel === "Character" };
     return form(
       "Item or resource",
       field("name", "Name", it.name, "text", "required") +
@@ -536,23 +680,36 @@ async function act(action) {
           field("max", "Max charges", it.max || "", "number", 'min="1"'),
         ) +
         recoveryFields(it) +
+        '<label><input type="checkbox" name="quest" ' +
+        (it.quest ? "checked" : "") +
+        "> Quest item</label>" +
         '<label><input type="checkbox" name="pin" ' +
         (it.pin ? "checked" : "") +
         "> Pin to character</label>" +
-        (k ? btn("deleteItem:" + k, "Delete", "", "ghost") : ""),
+        (k
+          ? btn("deleteItem:" + k + (j ? ":" + j : ""), "Delete", "", "ghost")
+          : ""),
       (d) => {
         if (+d.count > +d.max) throw Error("Check maximum charges");
         Object.assign(it, d, {
           pin: !!d.pin,
+          quest: !!d.quest,
           count: d.count === "" ? +d.max : +d.count,
           max: +d.max,
         });
-        if (!k) b.items.push(it);
+        if (!k) items.push(it);
+        if (j) return gear;
       },
     );
   }
   if (a.startsWith("delete")) {
     if (!confirm("Delete this entry?")) return;
+    if (j) {
+      data.characters[j].items.splice(+k, 1);
+      save();
+      modal.close();
+      return gear();
+    }
     (a === "deleteItem" ? b.items : b.notes).splice(+k, 1);
     modal.close();
   }
@@ -592,14 +749,20 @@ main.innerHTML =
   icon("book-open") +
   "Solo Tome</div>";
 icons();
-if (cloud) {
-  connect(async (payload) => {
-    data = payload;
-    if (!data.id) return home();
-    await load(data.id);
-  });
-} else
-  load(data.id).catch((err) => {
+async function initialise(payload) {
+  if (!cloud && !payload.version) {
+    for (const [id, run] of Object.entries(payload.books)) {
+      if (!run.sheetKey && (await file(id + "-sheet")))
+        run.sheetKey = id + "-sheet";
+    }
+  }
+  data = migrate(payload);
+  if (!data.id) return home();
+  await load(data.id);
+}
+if (cloud) connect(initialise);
+else
+  initialise(data).catch((err) => {
     home();
     toast(err.message);
   });

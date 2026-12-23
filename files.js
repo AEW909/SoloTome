@@ -30,8 +30,8 @@ async function cache(key, value) {
   }
 }
 export async function file(key, value, label = "adventure") {
-  if (!cloud) return cache(key, value);
   if (!key) return null;
+  if (!cloud) return cache(key, value);
   const local = cloud.user.id + ":" + key;
   if (!value) {
     const hit = await cache(local);

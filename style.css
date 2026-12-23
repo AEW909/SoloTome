@@ -126,12 +126,96 @@ button.primary:hover {
   margin: auto;
   padding-bottom: 40px;
 }
+.library-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 18px 0;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.library-tabs button {
+  flex: 1;
+  max-width: 175px;
+}
+.hero-name,
+.library-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.hero-name {
+  margin-top: 20px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.hero-name svg,
+.hero-name span {
+  color: var(--gold);
+}
+.hero-name span {
+  font-size: 14px;
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+.hero-name + p {
+  margin-top: 7px;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 16px;
+  margin: 16px 0 32px;
+}
+.saved {
+  background: #0b1b1ff2;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.saved .tag,
+.saved > .hero-name:first-child {
+  margin-top: 0;
+}
+.saved .hero-name {
+  font-size: 16px;
+}
+.shelf + .row,
+.grid + .line,
+.library-actions + .line {
+  margin-top: 30px;
+}
+.library-actions button {
+  font-size: 13px;
+}
+.wrap > .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 540px) {
+  .library-tabs {
+    gap: 2px;
+  }
+  .library-tabs button {
+    padding: 11px 0;
+    font-size: 12px;
+  }
+  .saved {
+    padding: 15px;
+  }
+  .saved button {
+    font-size: 12px;
+  }
+  .hero > div {
+    max-width: 100%;
+  }
+}
 .hero {
   display: flex;
   align-items: center;
   gap: 6%;
   padding: clamp(48px, 9vh, 120px) 0;
-  min-height: 56vh;
+  min-height: min(52vh, 550px);
 }
 .book {
   width: 24%;

@@ -49,7 +49,7 @@ try {
   const index = raw.lastIndexOf("startxref");
   const buffer = Buffer.concat([
     raw.subarray(0, index),
-    Buffer.alloc(44540736 - raw.length, 32),
+    Buffer.alloc((process.env.LARGE_PDF ? 44540736 : 1000000) - raw.length, 32),
     raw.subarray(index),
   ]);
   await click("new");
@@ -66,6 +66,10 @@ try {
     await p.evaluate(() => window.sawProgress),
   );
   await click("tray:0");
+  await click("setup");
+  await p.fill("[name=name]", "Test hero");
+  await p.fill("[name=level]", "4");
+  await p.click("dialog form .primary");
   await click("dec:hp");
   await p.getByText("Synced · Refresh").waitFor();
   const first = p;
@@ -76,6 +80,7 @@ try {
       : process.env.WEBKIT_PATH,
   });
   await enter(w, false);
+  await p.locator(".hero-name").getByText("Level 4").waitFor();
   await click("read");
   console.log(
     "Intermediate download progress",
@@ -87,6 +92,20 @@ try {
   await p.getByText("Synced · Refresh").waitFor();
   await click("close");
   await click("home");
+  await p.locator('[data-act^="start:"]').first().click();
+  await p.selectOption("select[name=character]", { index: 1 });
+  await p.click("dialog form .primary");
+  await p.getByText("10/10 HP").waitFor();
+  await click("home");
+  await click("tab:Playthroughs");
+  await p
+    .locator(".saved")
+    .filter({ hasText: "Playthrough 1" })
+    .getByText("Continue")
+    .click();
+  await p.getByText("8/10 HP").waitFor();
+  await click("home");
+  await p.getByText("Synced · Refresh").waitFor();
   await click("logout");
   await p.waitForSelector(".login");
   p = first;

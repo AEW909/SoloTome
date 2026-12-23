@@ -28,9 +28,10 @@ async function api(op, args = {}) {
   return json;
 }
 export function accountBar() {
-  queueMicrotask(
-    () => (document.querySelector("#email").textContent = cloud.user.email),
-  );
+  queueMicrotask(() => {
+    const email = document.querySelector("#email");
+    if (email) email.textContent = cloud.user.email;
+  });
   return '<div class="row"><small id="email"></small><button data-act="logout">Sign out</button></div>';
 }
 function login(register = false) {

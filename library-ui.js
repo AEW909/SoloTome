@@ -144,9 +144,10 @@ export function runList(data, book) {
 }
 export function adventureList(data) {
   const books = Object.entries(data.adventures);
-  if (!books.length) return "<p>Add an adventure to begin.</p>";
+  const heading = row("<h2>Adventures</h2>", btn("new", "Add adventure", "plus"));
+  if (!books.length) return heading + "<p>Add an adventure to begin.</p>";
   return (
-    line("My adventures") +
+    heading +
     shelves(books, (id, a) => {
       const list = runs(data, id);
       return (

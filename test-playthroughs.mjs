@@ -54,6 +54,9 @@ try {
   await submit();
   await p.waitForSelector(".saved:nth-child(2)");
   await click("tab:Adventures");
+  assert.equal(await p.locator("header [data-act=new]").count(), 0);
+  await p.locator(".wrap > .row").filter({ hasText: "Adventures" })
+    .getByRole("button", { name: "Add adventure" }).waitFor();
   await click("start:sample");
   await p.selectOption("[name=character]", "sample");
   await p.fill("[name=label]", "New route");

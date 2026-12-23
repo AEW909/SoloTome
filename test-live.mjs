@@ -39,7 +39,7 @@ async function enter(browser, signup) {
   await p.fill("[name=email]", email);
   await p.fill("[name=password]", password);
   await p.click("form .primary");
-  await p.waitForSelector("[data-act=new]");
+  await p.waitForSelector(".library-tabs");
 }
 try {
   await enter(browser, true);
@@ -52,6 +52,7 @@ try {
     Buffer.alloc((process.env.LARGE_PDF ? 44540736 : 1000000) - raw.length, 32),
     raw.subarray(index),
   ]);
+  await click("tab:Adventures");
   await click("new");
   await p.fill("[name=title]", "Test adventure");
   await p.setInputFiles("[name=book]", {

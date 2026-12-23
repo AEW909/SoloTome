@@ -230,9 +230,7 @@ function home() {
   main.innerHTML =
     '<header><div class="brand">' +
     '<img src="/tome-mark.svg" width="36" height="36" alt="">' +
-    "Solo Tome</div>" +
-    btn("new", "Add adventure", "plus") +
-    '</header><div class="wrap">' +
+    'Solo Tome</div></header><div class="wrap">' +
     tabs(screen) +
     (screen === "Characters"
       ? characterList(data)

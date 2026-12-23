@@ -18,16 +18,22 @@ body {
 }
 main {
   min-height: 100dvh;
+  isolation: isolate;
+}
+main::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
-    linear-gradient(180deg, #0a181a24, #0a181a 98%) center top / 100% 850px
-      no-repeat,
-    linear-gradient(90deg, #081719db, #0a181a26) center top / 100% 850px
-      no-repeat,
-    url("/lantern-pass.jpg") 92% top / max(100%, 1510px) auto no-repeat,
+    linear-gradient(180deg, transparent 42%, #0a181a80 85%, #0a181a 100%),
+    linear-gradient(90deg, #081719aa, #0a181a15),
+    url("/lantern-pass.jpg") 88% center / cover no-repeat,
     #0a181a;
 }
-main:has(.reader) {
-  background: #0a181a;
+main:has(.reader)::before {
+  content: none;
 }
 h1,
 h2,

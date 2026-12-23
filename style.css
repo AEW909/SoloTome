@@ -636,7 +636,6 @@ aside[data-panel="Character"] > .row button {
 .pinned .row {
   margin: 0;
 }
-.pinned .row:last-child button,
 [data-act="restore"] {
   font-size: 13px;
   color: var(--gold);

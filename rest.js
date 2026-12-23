@@ -3,7 +3,7 @@ import { esc, field, num, modal } from "./ui.js";
 import { restOptions } from "./character.js";
 const policies = {
   manual: "Manual",
-  short: "Short or long rest",
+  short: "Short rest",
   long: "Long rest",
   other: "Other trigger",
 };

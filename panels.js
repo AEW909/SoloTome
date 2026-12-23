@@ -14,17 +14,12 @@ function counter(k, t, n, max) {
 }
 function pinned(it, i) {
   if (!it.pin) return "";
-  if (!it.max || it.qty !== "") return itemView(it, i);
+  const hasQty = it.qty !== "";
   return (
     '<article class="pinned">' +
-    counter("c" + i, it.name, it.count, it.max) +
-    row(
-      "<small>" + esc(recoveryText(it)) + "</small>",
-      "<nav>" +
-        btn("item:" + i, "Edit", "", "ghost") +
-        btn("refill:" + i, "Refill", "", "ghost") +
-        "</nav>",
-    ) +
+    (it.max ? counter("c" + i, it.name, it.count, it.max) : "") +
+    (hasQty ? counter("q" + i, it.max ? "Quantity" : it.name, it.qty) : "") +
+    (!it.max && !hasQty ? esc(it.name) : "") +
     "</article>"
   );
 }

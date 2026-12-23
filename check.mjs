@@ -72,6 +72,14 @@ try {
     /9\/10[\s\S]*3\/4[\s\S]*4\/5/,
   );
   assert.equal(await p.innerText("aside h2"), "Aldric");
+  assert.equal(await p.locator(".pinned button").count(), 2);
+  await click("close");
+  await click("tray:1");
+  await p.locator('aside [data-act="refill:0"]').waitFor();
+  await p.locator('aside [data-act="item:0"]').waitFor();
+  assert.match(await p.innerText("aside"), /Short rest/);
+  await click("close");
+  await click("tray:0");
   await p.locator("aside").screenshot({ path: "node_modules/tray.png" });
   await click("rest");
   await p.getByText("Ki", { exact: true }).last().waitFor();

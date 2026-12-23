@@ -20,7 +20,7 @@ Attach a D&D Beyond PDF when adding an adventure or from **Character → Edit**.
 
 Skills show their underlying ability modifier and the total used for the roll. Editing an ability score adjusts related skill and saving throw totals by the change in that modifier. You can still edit the totals directly. Replacing an existing sheet preserves current HP and spent slots up to the new limits.
 
-Set a charged item's recovery to manual, short or long rest, long rest only, or a custom trigger. Use **Refill** when a manual or custom trigger occurs. The rest preview lets you leave individual recoveries unchecked. For short rests, enter any HP regained from hit dice.
+In **Inventory**, choose **Short rest** for items that recover on either rest, or **Long rest** for items that only recover after a long rest. Use **Refill** for manual or custom triggers. The rest preview lets you leave individual recoveries unchecked. For short rests, enter any HP regained from hit dice.
 
 ## Development
 

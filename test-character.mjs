@@ -58,6 +58,7 @@ test("short and long recovery are selective and do not consume quantities", () =
     [4, 1, 1, 1],
   );
   assert.deepEqual([b.hp, b.temp, b.slots[0].count], [6, 3, 1]);
+  b.items[0].count = 0;
   restOptions(b, true).forEach((c) => c.apply());
   assert.deepEqual([b.hp, b.temp, b.slots[0].count], [10, 0, 2]);
   assert.deepEqual(

@@ -47,7 +47,7 @@ function itemView(it, i) {
     "</article>"
   );
 }
-export function renderTray(t, b, docs, close) {
+export function renderTray(t, b, docs, close, avatar = b.avatar) {
   const old = $("aside");
   const reuse = old && old.dataset.panel === t;
   const top = reuse ? old.querySelector(".tray-body").scrollTop : 0;
@@ -86,7 +86,7 @@ export function renderTray(t, b, docs, close) {
   if (t === "Character") {
     heading = row(
       '<div class="identity"><h2>' +
-        imageMarkup(b.avatar, "avatar") +
+        imageMarkup(avatar, "avatar") +
         esc(b.name || "Adventurer") +
         "</h2>" +
         '<div class="defences"><span>Level ' +

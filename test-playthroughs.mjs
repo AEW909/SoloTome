@@ -147,6 +147,16 @@ try {
     (await state()).characters.sample.avatar,
     /^data:image\/jpeg;base64,/,
   );
+  await click("tab:Home");
+  const avatar = (await state()).characters.sample.avatar;
+  assert.equal(await p.locator(".hero .avatar").getAttribute("src"), avatar);
+  assert.equal(
+    await p.locator(".recent-runs .avatar").getAttribute("src"),
+    avatar,
+  );
+  await click("tab:Playthroughs");
+  assert.equal(await p.locator(".saved .avatar").count(), 2);
+  await click("tab:Characters");
   await click("archiveHero:sample");
   await click("tab:Adventures");
   await click("renameBook:sample");

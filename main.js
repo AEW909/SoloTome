@@ -1,6 +1,7 @@
 import {
   deleteAdventure,
   deleteCharacter,
+  avatarFor,
   migrate,
   newRun,
   renameAdventure,
@@ -255,7 +256,7 @@ function home() {
               "<h1>" +
               esc(b.title) +
               "</h1>" +
-              heroName(b) +
+              heroName(b, avatarFor(data, b)) +
               "<p>" +
               runTitle(b) +
               " · " +
@@ -410,14 +411,15 @@ function artworkField(key, label, current, resetLabel) {
   );
 }
 function setup(target = b, templateId = "", attached = docs[1], start = false) {
+  const portrait = avatarFor(data, target);
   form(
     templateId ? "Library character" : "Playthrough character",
     field("name", "Character name", target.name, "text", "required") +
       '<div class="character-avatar-editor">' +
       artworkField(
         "avatar",
-        target.avatar ? "Replace avatar" : "Upload avatar (optional)",
-        target.avatar,
+        portrait ? "Replace avatar" : "Upload avatar (optional)",
+        portrait,
         "Remove avatar",
       ) +
       "</div>" +
@@ -432,6 +434,7 @@ function setup(target = b, templateId = "", attached = docs[1], start = false) {
         ? '<button type="button" id="scan">Read attached sheet</button>'
         : "") +
       '<p id="import-status" role="status">Choose a D&amp;D Beyond export to fill these fields, or enter your stats manually.</p>' +
+      '<p class="sheet-import-note">Saving a new PDF replaces the attached sheet and applies the stats you review here. Inventory stays as it is. Update custom resources such as Ki (Qi) points manually in Inventory.</p>' +
       row(
         num("level", "Level", target.level),
         num("ac", "AC", target.ac),
@@ -489,8 +492,11 @@ function setup(target = b, templateId = "", attached = docs[1], start = false) {
         }
       }
       target.name = name;
-      if (d.clearArtwork && !d.avatar.size) delete target.avatar;
-      else if (avatar) target.avatar = avatar;
+      if (d.avatar.size || d.clearArtwork) {
+        if (!templateId && target.characterId) target.avatarOverride = true;
+        if (d.avatar.size) target.avatar = avatar;
+        else target.avatar = null;
+      }
       for (const k of ["level", "ac", "init", "hp", "max", "temp"])
         target[k] = +d[k];
       target.scores = {};
@@ -528,7 +534,7 @@ function setup(target = b, templateId = "", attached = docs[1], start = false) {
 
 function tray(t) {
   panel = t;
-  renderTray(t, b, docs, () => tray(""));
+  renderTray(t, b, docs, () => tray(""), avatarFor(data, b));
 }
 function gear() {
   const c = data.characters[gearId];
@@ -614,7 +620,8 @@ async function act(action) {
       "Delete permanently",
     );
   }
-  if (a === "journal") return journal(data.books[k]);
+  if (a === "journal")
+    return journal(data.books[k], avatarFor(data, data.books[k]));
   if (a === "removeRun") {
     const run = data.books[k];
     return form(

@@ -200,6 +200,10 @@ try {
   await p.click("form .primary");
   await click("dec:c0");
   await click("setup");
+  assert.match(
+    await p.innerText(".sheet-import-note"),
+    /Ki \(Qi\) points manually in Inventory/,
+  );
   await p.setInputFiles("[name=sheet]", {
     name: "test-sheet.pdf",
     mimeType: "application/pdf",

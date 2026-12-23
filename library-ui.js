@@ -1,10 +1,10 @@
 import { btn, esc, tag, field, icon, row, modal, icons } from "./ui.js";
-import { runs, finish } from "./library.js";
+import { avatarFor, runs, finish } from "./library.js";
 import { imageMarkup } from "./artwork.js";
 
-export const heroName = (r) =>
+export const heroName = (r, avatar = r.avatar) =>
   '<div class="hero-name">' +
-  (imageMarkup(r.avatar, "avatar") || icon("user-round")) +
+  (imageMarkup(avatar, "avatar") || icon("user-round")) +
   "<strong>" +
   esc(r.name || "Adventurer") +
   "</strong><span>Level " +
@@ -40,7 +40,7 @@ export function recentPlaythroughs(data, limit = 2) {
           '<li><div class="recent-details"><h3>' +
           esc(run.title) +
           '</h3><span class="recent-character">' +
-          imageMarkup(run.avatar, "avatar") +
+          imageMarkup(avatarFor(data, run), "avatar") +
           esc(run.name || "Adventurer") +
           " · Level " +
           esc(run.level) +
@@ -96,7 +96,7 @@ function runCard(id, r, data) {
     "<h3>" +
     esc(r.title) +
     "</h3>" +
-    heroName(r) +
+    heroName(r, avatarFor(data, r)) +
     "<p>" +
     r.hp +
     " / " +
@@ -268,10 +268,10 @@ export function startFields(data, book, character) {
     "<p>New journal, bookmarks and progress. The original character stays in your library.</p>"
   );
 }
-export function journal(run) {
+export function journal(run, avatar) {
   modal.innerHTML =
     row("<h2>Journal</h2>", btn("cancel", "", "x", "ghost")) +
-    heroName(run) +
+    heroName(run, avatar) +
     tag(runTitle(run)) +
     (run.notes.length
       ? run.notes
@@ -295,7 +295,7 @@ export function complete(data, id, form, onComplete) {
     source = data.characters[r.characterId];
   form(
     "Finish adventure",
-    heroName(r) +
+    heroName(r, avatarFor(data, r)) +
       tag(runTitle(r)) +
       select(
         "action",

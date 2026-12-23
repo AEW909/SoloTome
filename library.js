@@ -1,5 +1,13 @@
 import { fresh } from "./character.js";
 
+export function avatarFor(data, character) {
+  if (character.avatarOverride) return character.avatar;
+  const original = data.characters[character.characterId];
+  return original && Object.hasOwn(original, "avatar")
+    ? original.avatar
+    : character.avatar;
+}
+
 // Keep the V1.2 books map as the playthrough store so old progress stays intact.
 // Documents are immutable. Only their keys are shared between copies.
 export function snapshot(run, items = run.items) {
@@ -18,7 +26,7 @@ export function snapshot(run, items = run.items) {
     sheetKey,
   } = run;
   return structuredClone({
-    ...(run.avatar ? { avatar: run.avatar } : {}),
+    ...(run.avatar !== undefined ? { avatar: run.avatar } : {}),
     name,
     level,
     ac,
@@ -78,10 +86,13 @@ export function deleteAdventure(data, id) {
 export function deleteCharacter(data, id) {
   if (!data.characters[id]?.archived)
     throw Error("Archive the character before deleting it.");
-  delete data.characters[id];
   for (const run of Object.values(data.books)) {
-    if (run.characterId === id) run.characterId = null;
+    if (run.characterId === id) {
+      run.avatar = avatarFor(data, run);
+      run.characterId = null;
+    }
   }
+  delete data.characters[id];
 }
 export function newRun(data, adventureId, characterId, label = "") {
   if (!data.adventures[adventureId] || data.adventures[adventureId].archived)
@@ -100,6 +111,7 @@ export function newRun(data, adventureId, characterId, label = "") {
     number,
     label: label.trim(),
   };
+  if (character) delete data.books[id].avatar;
   return id;
 }
 export function finish(data, id, action, name, items) {
@@ -110,7 +122,7 @@ export function finish(data, id, action, name, items) {
     if (update && !data.characters[target])
       throw Error("Choose a library character first");
     const saved = snapshot(
-      run,
+      { ...run, avatar: avatarFor(data, run) },
       items ?? (update ? data.characters[target].items : []),
     );
     if (!update) saved.name = name.trim();

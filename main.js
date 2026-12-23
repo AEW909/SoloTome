@@ -26,7 +26,6 @@ import {
   modal,
   icons,
   esc,
-  icon,
   btn,
   field,
   num,
@@ -939,9 +938,7 @@ document.onkeydown = (e) => {
 };
 main.innerHTML =
   '<div class="brand" style="height:100dvh;justify-content:center">' +
-  icon("book-open") +
   '<img src="/tome-mark.svg" width="48" height="48" alt="">Solo Tome</div>';
-icons();
 async function initialise(payload) {
   if (!cloud && !payload.version) {
     for (const [id, run] of Object.entries(payload.books)) {

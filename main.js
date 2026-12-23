@@ -30,7 +30,7 @@ import { groups, fresh, skillAbility } from "./character.js";
 import { rest, recoveryFields } from "./rest.js";
 import { bindImporter, abilityInputs } from "./sheet-form.js";
 import { renderTray, rollCheck } from "./panels.js";
-import { display, watchSize, stopReader } from "./reader.js";
+import { display, stopReader } from "./reader.js";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
@@ -245,9 +245,6 @@ function home() {
   icons();
 }
 const pos = () => b.pos[side];
-watchSize(() => {
-  if (reading) show();
-});
 async function show(
   page = pos().page,
   remember = false,
@@ -274,6 +271,7 @@ async function show(
       sc: $("#scroll"),
       doc,
       position: pos(),
+      redraw: () => show(),
       save,
       turn,
       animate,
@@ -316,8 +314,8 @@ function renderShell(doc) {
     btn("goto", pos().page + " / " + doc.numPages, "", "ghost") +
     btn("next", "", "chevron-right", "ghost") +
     "</nav><nav>" +
-    btn("out", "", "minus", "ghost") +
-    btn("in", "", "plus", "ghost") +
+    btn("out", "", "minus", "ghost", "Zoom out") +
+    btn("in", "", "plus", "ghost", "Zoom in") +
     btn("bookmark", "", "bookmark", "ghost") +
     btn("full", "", "maximize", "ghost", "Expand reader") +
     '</nav></header><div class="page-stage"><div id="scroll"></div></div><footer>' +
@@ -638,8 +636,7 @@ async function act(action) {
     return show();
   }
   if (a === "in" || a === "out") {
-    pos().z = Math.max(0.6, Math.min(3, pos().z + (a === "in" ? 0.2 : -0.2)));
-    return show();
+    return $("#scroll").zoomPage?.(a === "in" ? 1 : -1);
   }
   if (a === "jump") {
     side = 0;

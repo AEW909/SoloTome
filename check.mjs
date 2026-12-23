@@ -10,7 +10,10 @@ const browser = await (process.env.WEBKIT_PATH ? webkit : chromium).launch({
   executablePath: process.env.WEBKIT_PATH || process.env.CHROME_PATH,
 });
 try {
-  const p = await browser.newPage({ viewport: { width: 1200, height: 800 } });
+  const p = await browser.newPage({
+    viewport: { width: 1200, height: 800 },
+    hasTouch: true,
+  });
   p.setDefaultTimeout(25000);
   await p.addInitScript(() => {
     Object.defineProperty(navigator, "platform", { value: "MacIntel" });
@@ -29,6 +32,92 @@ try {
   await p.waitForSelector(".hero");
   await p.screenshot({ path: "node_modules/preview.jpg" });
   await click("read");
+  const ready = () => p.waitForSelector("#scroll:not([aria-busy]) #paper");
+  const sizes = async () => {
+    await ready();
+    return p.locator("#scroll").evaluate((sc) => {
+      const page = sc.querySelector("#paper");
+      return {
+        width: page.offsetWidth / sc.clientWidth,
+        height: page.offsetHeight / sc.clientHeight,
+        app: visualViewport.scale,
+      };
+    });
+  };
+  const zoomUntil = async (action, dimension) => {
+    for (let i = 0; i < 6; i++) {
+      await click(action);
+      if ((await sizes())[dimension] === 1) return;
+    }
+    assert.fail("Missed fit-" + dimension + " while zooming " + action);
+  };
+  assert.equal((await sizes()).width, 1);
+  await zoomUntil("out", "height");
+  assert((await sizes()).width < 1);
+  await click("full");
+  const waitFit = () =>
+    p.waitForFunction(() => {
+      const sc = document.querySelector("#scroll");
+      return (
+        !sc.hasAttribute("aria-busy") &&
+        document.querySelector("#paper").offsetHeight === sc.clientHeight
+      );
+    });
+  await waitFit();
+  await click("collapse");
+  await waitFit();
+  await p.setViewportSize({ width: 820, height: 1180 });
+  await p.waitForFunction(() => {
+    const sc = document.querySelector("#scroll");
+    const paper = document.querySelector("#paper");
+    return (
+      !sc.hasAttribute("aria-busy") &&
+      Math.max(
+        paper.offsetWidth / sc.clientWidth,
+        paper.offsetHeight / sc.clientHeight,
+      ) === 1
+    );
+  });
+  await p.setViewportSize({ width: 1200, height: 800 });
+  await waitFit();
+  await zoomUntil("in", "width");
+  const headerBefore = await p.locator(".reader header").boundingBox();
+  if (browser.browserType() === chromium) {
+    const session = await p.context().newCDPSession(p);
+    const touch = (type, gap) =>
+      session.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: gap
+          ? [-gap, gap].map((dx, id) => ({ x: 600 + dx, y: 330, id }))
+          : [],
+      });
+    await touch("touchStart", 100);
+    for (const gap of [110, 120, 130, 137]) await touch("touchMove", gap);
+    await touch("touchEnd", 0);
+  } else {
+    await p.locator("#scroll").evaluate((sc) => {
+      function send(type, gap) {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        event.touches = gap
+          ? [-gap, gap].map((dx) => ({ clientX: 600 + dx, clientY: 330 }))
+          : [];
+        if (sc.dispatchEvent(event)) throw Error(type + " was not claimed");
+      }
+      send("gesturestart");
+      send("touchstart", 100);
+      send("touchmove", 137);
+      send("touchend");
+    });
+  }
+  const pinched = await sizes();
+  assert(Math.abs(pinched.width - 1.37) < 0.01, JSON.stringify(pinched));
+  assert.equal(pinched.app, 1);
+  assert.deepEqual(
+    await p.locator(".reader header").boundingBox(),
+    headerBefore,
+  );
+  await zoomUntil("out", "width");
+  console.log("Pinch and PDF fit stops passed", pinched);
   await click("tray:3");
   const d6 = p.locator("#types").getByText("d6", { exact: true });
   for (let i = 0; i < 3; i++) await d6.click();
@@ -53,7 +142,11 @@ try {
   assert(await p.isHidden("#mode"));
   assert.equal(await p.innerText("#roll"), "Roll 2d20");
   await p.setViewportSize({ width: 375, height: 740 });
-  assert(await p.locator(".tray-body").evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert(
+    await p
+      .locator(".tray-body")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
   await p.setViewportSize({ width: 1200, height: 800 });
   await click("close");
   await click("tray:0");

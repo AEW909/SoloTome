@@ -1,9 +1,11 @@
+import { bindZoom, pageFit } from "./zoom.js";
 // Cache only a few rasterised pages. Never queue the entire book on a tablet.
 const pages = new Map();
 const ids = new WeakMap();
 let serial = 0,
   generation = 0,
   warmTimer,
+  observer,
   resizeTimer;
 const keyFor = (doc, page, width) => {
   if (!ids.has(doc)) ids.set(doc, ++serial);
@@ -13,6 +15,7 @@ export function stopReader() {
   generation++;
   clearTimeout(warmTimer);
   clearTimeout(resizeTimer);
+  observer?.disconnect();
   pages.clear();
 }
 async function destination(doc, ref) {
@@ -38,6 +41,7 @@ async function draw(doc, page, width) {
   const viewport = pg.getViewport({ scale });
   canvas.width = viewport.width;
   canvas.height = viewport.height;
+  canvas.style.aspectRatio = base.width + " / " + base.height;
   paper.append(canvas);
   const targets = [];
   const annotations = pg.getAnnotations();
@@ -94,9 +98,15 @@ async function warm(doc, page, width, targets, seq) {
       await raster(doc, n, width);
   }
 }
-function gestures(sc, turn, swap) {
+function gestures(sc, turn, swap, zoom) {
   let start;
   sc.ontouchstart = (e) => {
+    if (e.touches.length >= 2) {
+      start = null;
+      if (e.cancelable) e.preventDefault();
+      if (e.touches.length === 2) zoom.start(e.touches);
+      return;
+    }
     if (e.touches.length !== 1 || window.visualViewport?.scale > 1) {
       start = null;
       return;
@@ -109,10 +119,18 @@ function gestures(sc, turn, swap) {
       atEnd: sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1,
     };
   };
-  sc.ontouchcancel = () => (start = null);
+  sc.ontouchcancel = () => {
+    start = null;
+    zoom.end();
+  };
   // At a page boundary Safari can pass the drag to the browser chrome.
-  // Claim only outward vertical drags, leaving pans and pinch zoom native.
+  // Keep single-finger panning native inside the page.
   sc.ontouchmove = (e) => {
+    if (zoom.active || e.touches.length >= 2) {
+      if (e.cancelable) e.preventDefault();
+      zoom.move(e.touches);
+      return;
+    }
     if (
       !start ||
       !e.cancelable ||
@@ -130,6 +148,11 @@ function gestures(sc, turn, swap) {
       e.preventDefault();
   };
   sc.ontouchend = (e) => {
+    if (zoom.active) {
+      if (e.cancelable) e.preventDefault();
+      if (e.touches.length < 2) zoom.end();
+      return;
+    }
     if (!start) return;
     const { x, y, atTop, atEnd } = start;
     start = null;
@@ -190,35 +213,68 @@ export async function display({
   turn,
   swap,
   onError,
+  redraw,
   animate,
 }) {
   const seq = ++generation;
   clearTimeout(warmTimer);
+  if (!sc.dataset.zoomBound) {
+    // Safari also sends proprietary gesture events, including in standalone apps.
+    const prevent = (e) => e.preventDefault();
+    for (const type of ["gesturestart", "gesturechange", "gestureend"])
+      sc.addEventListener(type, prevent, { passive: false });
+    sc.dataset.zoomBound = "true";
+  }
   sc.onscroll = null;
-  sc.ontouchstart = sc.ontouchmove = sc.ontouchend = null;
+  sc.ontouchstart = sc.ontouchmove = sc.ontouchend = sc.ontouchcancel = null;
   const previous = sc.querySelector("#paper");
+  if (previous?.dataset.page !== String(position.page) || animate)
+    sc.zoomPage = null;
   const key = previous?.dataset.cacheKey;
   if (pages.has(key)) {
     const value = pages.get(key);
     pages.delete(key);
     pages.set(key, value);
   }
-  const { page, z, x = 0, y = 0 } = position;
-  const width = Math.min(sc.clientWidth, 900) * z;
+  const { page, x = 0, y = 0 } = position;
   sc.setAttribute("aria-busy", "true");
   try {
+    const pg = await doc.getPage(page);
+    if (seq !== generation) return;
+    const base = pg.getViewport({ scale: 1 });
+    const aspect = base.width / base.height;
+    if (position.fitPage) position.z = pageFit(sc, aspect);
+    const width = sc.clientWidth * position.z;
     const { paper, targets } = await raster(doc, page, width);
     if (seq !== generation) return;
+    // A cached canvas may have been stretched during a previous pinch.
+    paper.style.width = width + "px";
+    paper.dataset.page = page;
     paper.dataset.cacheKey = keyFor(doc, page, width);
     swapPaper(sc, paper, previous, animate);
     sc.scrollTo(x * width, y * paper.offsetHeight);
+    const zoom = bindZoom(sc, paper, position, aspect, redraw);
+    sc.zoomPage = zoom.step;
     sc.onscroll = () => {
-      if (seq !== generation) return;
+      if (seq !== generation || zoom.active) return;
       position.y = Math.max(0, sc.scrollTop / paper.offsetHeight);
       position.x = Math.max(0, sc.scrollLeft / paper.offsetWidth);
       save();
     };
-    gestures(sc, turn, swap);
+    gestures(sc, turn, swap, zoom);
+    observer?.disconnect();
+    clearTimeout(resizeTimer);
+    observer = new ResizeObserver(() => {
+      if (seq !== generation || zoom.active) return;
+      // Ignore toolbar height changes unless fitting the entire page.
+      const scale = position.fitPage ? pageFit(sc, aspect) : position.z;
+      clearTimeout(resizeTimer);
+      if (Math.abs(sc.clientWidth * scale - width) > 0.5)
+        resizeTimer = setTimeout(() => {
+          if (seq === generation && !zoom.active) redraw();
+        }, 150);
+    });
+    observer.observe(sc);
     paper.onclick = async (e) => {
       const index = e.target.dataset.index;
       if (index === undefined) return;
@@ -246,14 +302,4 @@ export async function display({
   } finally {
     if (seq === generation) sc.removeAttribute("aria-busy");
   }
-}
-export function watchSize(redraw) {
-  let width = window.innerWidth;
-  window.addEventListener("resize", () => {
-    // A height-only toolbar resize must not interrupt the page animation.
-    if (width === window.innerWidth) return;
-    width = window.innerWidth;
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(redraw, 180);
-  });
 }

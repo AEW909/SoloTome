@@ -340,6 +340,10 @@ footer {
   overscroll-behavior: none;
   overflow: auto;
 }
+#scroll {
+  touch-action: pan-x pan-y;
+  overflow-anchor: none;
+}
 .departing {
   pointer-events: none;
   overflow: hidden;

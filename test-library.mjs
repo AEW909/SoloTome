@@ -1,7 +1,39 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fresh } from "./character.js";
-import { migrate, newRun, finish } from "./library.js";
+import {
+  deleteAdventure,
+  deleteCharacter,
+  migrate,
+  newRun,
+  finish,
+} from "./library.js";
+import { pdfKeys } from "./backend/pdf-keys.mjs";
+
+test("deleting an archived character preserves its sheet while a playthrough uses it", () => {
+  const adventure = crypto.randomUUID();
+  const character = crypto.randomUUID();
+  const sheetKey = crypto.randomUUID();
+  const data = {
+    adventures: { [adventure]: { title: "First" } },
+    characters: { [character]: { ...fresh(""), name: "Hero", sheetKey } },
+    books: {},
+  };
+  const run = newRun(data, adventure, character);
+  assert.throws(() => deleteCharacter(data, character), /Archive/);
+  data.characters[character].archived = true;
+  deleteCharacter(data, character);
+  assert.equal(data.books[run].characterId, null);
+  assert.equal(data.books[run].name, "Hero");
+  assert.deepEqual(pdfKeys(data), new Set([adventure, sheetKey]));
+  data.adventures[adventure].archived = true;
+  deleteAdventure(data, adventure);
+  assert.equal(pdfKeys(data).size, 0);
+  assert.deepEqual(
+    pdfKeys({ books: { [adventure]: { sheetKey } } }),
+    new Set([adventure, sheetKey]),
+  );
+});
 
 function fixture() {
   const run = {

@@ -75,6 +75,14 @@ export function deleteAdventure(data, id) {
   for (const [runId] of runs(data, id)) delete data.books[runId];
   delete data.adventures[id];
 }
+export function deleteCharacter(data, id) {
+  if (!data.characters[id]?.archived)
+    throw Error("Archive the character before deleting it.");
+  delete data.characters[id];
+  for (const run of Object.values(data.books)) {
+    if (run.characterId === id) run.characterId = null;
+  }
+}
 export function newRun(data, adventureId, characterId, label = "") {
   if (!data.adventures[adventureId] || data.adventures[adventureId].archived)
     throw Error("Choose an active adventure.");

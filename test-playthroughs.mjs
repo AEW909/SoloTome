@@ -151,6 +151,14 @@ try {
     (await state()).characters[ash.books[ash.id].characterId].name,
     "Ash",
   );
+  const ashCharacter = ash.books[ash.id].characterId;
+  await click("tab:Characters");
+  await click("archiveHero:" + ashCharacter);
+  await p.getByText("Archived", { exact: true }).click();
+  await click("removeHero:" + ashCharacter);
+  await p.getByRole("heading", { name: "Delete archived character?" }).waitFor();
+  await submit();
+  assert.equal((await state()).characters[ashCharacter], undefined);
   await click("tab:Adventures");
   await click("archiveBook:sample");
   await p.getByText("Archived", { exact: true }).click();
@@ -166,7 +174,7 @@ try {
   assert.equal(Object.keys(remaining.books).length, 0);
   assert.equal(Object.keys(remaining.adventures).length, 0);
   assert.equal(remaining.characters.sample.archived, true);
-  assert.equal(Object.keys(remaining.characters).length, 4);
+  assert.equal(Object.keys(remaining.characters).length, 3);
   await click("new");
   await p.fill('dialog [name="title"]', "Fresh import");
   await p.setInputFiles('dialog [name="book"]', {

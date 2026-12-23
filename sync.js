@@ -5,6 +5,11 @@ function report(text) {
   const el = document.querySelector("#sync");
   if (el) el.textContent = text;
 }
+function reportSaved(row) {
+  report(
+    row.pendingDeletes ? "Synced · PDF cleanup pending" : "Synced · Refresh",
+  );
+}
 async function api(op, args = {}) {
   const response = await fetch("/api/tome", {
     method: "POST",
@@ -131,7 +136,7 @@ export async function connect(start) {
     status.id = "sync";
     status.dataset.act = "refresh";
     document.body.append(status);
-    report("Synced · Refresh");
+    reportSaved(row);
     if (saved && JSON.stringify(saved.payload) !== last) {
       if (saved.revision !== row.revision) {
         resolveConflict();
@@ -156,11 +161,15 @@ export async function connect(start) {
     main.querySelector("button").onclick = () => location.reload();
   }
 }
-function resolveConflict() {
+function resolveConflict(canKeep = true) {
   conflict = true;
   const dlg = document.createElement("dialog");
   dlg.innerHTML =
-    '<h2>Two saves found</h2><p>Another device changed your library. Choose which whole library to keep. The other version will be replaced.</p><button class="primary">Use cloud version</button><br><button>Keep this device’s version</button>';
+    (canKeep
+      ? "<h2>Two saves found</h2><p>Another device changed your library. Choosing a version replaces the other library and can remove PDFs it no longer references.</p>"
+      : "<h2>A PDF was deleted</h2><p>This device’s save refers to a PDF that has been permanently deleted. Load the cloud library to continue.</p>") +
+    '<button class="primary">Use cloud version</button>' +
+    (canKeep ? "<br><button>Keep this device’s version</button>" : "");
   document.body.append(dlg);
   dlg.showModal();
   dlg.oncancel = (e) => e.preventDefault();
@@ -168,6 +177,7 @@ function resolveConflict() {
     localStorage.removeItem(stash());
     location.reload();
   };
+  if (!canKeep) return;
   dlg.lastElementChild.onclick = async () => {
     const row = await api("read");
     const saved = JSON.parse(localStorage.getItem(stash()));
@@ -203,15 +213,16 @@ async function flush() {
         if (dirty === payload) {
           dirty = null;
           localStorage.removeItem(stash());
+          reportSaved(row);
         } else
           localStorage.setItem(
             stash(),
             JSON.stringify({ revision: cloud.revision, payload: dirty }),
           );
       }
-      report("Synced · Refresh");
     } catch (err) {
       if (err.code === 409) resolveConflict();
+      else if (err.code === 410) resolveConflict(false);
       else report(err.code === 401 ? "Sign in again" : "Unsynced · Retry");
     } finally {
       pending = null;
@@ -235,7 +246,7 @@ export async function refresh() {
       !document.querySelector("dialog[open]")
     )
       location.reload();
-    else if (!dirty) report("Synced · Refresh");
+    else if (!dirty) reportSaved(row);
   } catch (err) {
     if (err.code === 401) location.reload();
     else report("Offline · Retry");

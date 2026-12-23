@@ -1,5 +1,6 @@
 import {
   deleteAdventure,
+  deleteCharacter,
   migrate,
   newRun,
   renameAdventure,
@@ -582,6 +583,15 @@ async function act(action) {
     save();
     return home();
   }
+  if (a === "removeHero")
+    return form(
+      "Delete archived character?",
+      "<p>Delete <strong>" +
+        esc(data.characters[k].name || "Adventurer") +
+        "</strong> and their starting inventory? Existing playthroughs keep their character copies. An attached PDF is removed from storage if no other character or playthrough uses it.</p>",
+      () => deleteCharacter(data, k),
+      "Delete permanently",
+    );
   if (a === "removeBook") {
     const count = runs(data, k).length;
     return form(
@@ -592,7 +602,7 @@ async function act(action) {
         count +
         " linked playthrough" +
         (count === 1 ? "" : "s") +
-        "? This permanently removes their journals, progress, inventory and customised characters. Reusable library characters are kept.</p>",
+        "? This permanently removes the adventure PDF, journals, progress, inventory and customised characters. Character PDFs used by other saved characters or playthroughs are kept.</p>",
       () => {
         deleteAdventure(data, k);
         if (selectedBook === k) selectedBook = "";
@@ -610,7 +620,7 @@ async function act(action) {
         esc(run.title) +
         " · " +
         runTitle(run) +
-        "</strong>? This permanently removes its progress, journal, inventory and character copy. The adventure and reusable characters are kept.</p>",
+        "</strong>? This permanently removes its progress, journal, inventory and character copy. Its character PDF is removed if no other saved record uses it. The adventure and reusable characters are kept.</p>",
       async () => {
         delete data.books[k];
         if (data.id === k) await selectActiveRun();

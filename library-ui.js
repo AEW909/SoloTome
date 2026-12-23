@@ -144,7 +144,10 @@ export function runList(data, book) {
 }
 export function adventureList(data) {
   const books = Object.entries(data.adventures);
-  const heading = row("<h2>Adventures</h2>", btn("new", "Add adventure", "plus"));
+  const heading = row(
+    "<h2>Adventures</h2>",
+    btn("new", "Add adventure", "plus"),
+  );
   if (!books.length) return heading + "<p>Add an adventure to begin.</p>";
   return (
     heading +
@@ -196,7 +199,10 @@ export function characterList(data) {
         c.items.length +
         " items</p>" +
         (c.archived
-          ? actions(btn("restoreHero:" + id, "Restore"))
+          ? actions(
+              btn("restoreHero:" + id, "Restore"),
+              btn("removeHero:" + id, "Delete permanently", "", "ghost"),
+            )
           : actions(
               btn("hero:" + id, "Edit", "settings"),
               btn("gear:" + id, "Inventory", "backpack"),

@@ -1,6 +1,7 @@
-import { $, main, icons, esc, btn, num, row, tag, toast } from "./ui.js";
+import { $, main, icons, esc, btn, row, tag, toast } from "./ui.js";
 import { groups, skillAbility } from "./character.js";
 import { recoveryText } from "./rest.js";
+import { bindDice, diceMarkup, rollDice } from "./dice.js";
 function counter(k, t, n, max) {
   return row(
     "<span>" + esc(t) + "</span>",
@@ -180,14 +181,14 @@ export function renderTray(t, b, docs, close) {
             "</article>",
         )
         .join("");
-  else
-    content =
-      '<div class="grid">' +
-      [4, 6, 8, 10, 12, 20, 100]
-        .map((n) => btn("die:" + n, "d" + n, "", n === 20 ? "primary" : ""))
-        .join("") +
-      num("bonus", "Modifier", 0, -99) +
-      '<select id="mode"><option>Normal</option><option>Advantage</option><option>Disadvantage</option></select><div id="result"></div>';
+  else if (t === "Dice") {
+    heading = row(
+      "<h2>Dice</h2>",
+      '<button class="ghost" id="reset">Reset</button>',
+      dismiss,
+    );
+    content = diceMarkup;
+  }
   el.innerHTML =
     heading +
     '<div class="tray-body">' +
@@ -199,22 +200,12 @@ export function renderTray(t, b, docs, close) {
         "</div>"
       : "");
   el.querySelectorAll("details").forEach((d, i) => (d.open = !!open[i]));
+  if (t === "Dice") bindDice(el);
   icons();
   el.querySelector(".tray-body").scrollTop = top;
 }
 const signed = (n) => (n >= 0 ? "+" + n : n);
-export function roll(n, bonus, mode = 0) {
-  const die = () => 1 + Math.floor(Math.random() * n),
-    a = die(),
-    d = die();
-  const value =
-    n === 20 && mode ? (mode === 1 ? Math.max(a, d) : Math.min(a, d)) : a;
-  const result =
-    (n === 20 && mode ? "(" + a + ", " + d + ")" : value) +
-    " " +
-    signed(bonus) +
-    " = " +
-    (value + bonus);
-  if ($("#result")) $("#result").innerHTML = "<h2>" + result + "</h2>";
-  else toast(result);
+export function rollCheck(bonus) {
+  const { sum } = rollDice(20);
+  toast(sum + " " + signed(bonus) + " = " + (sum + bonus));
 }

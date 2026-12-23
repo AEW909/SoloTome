@@ -29,12 +29,13 @@ import { file } from "./files.js";
 import { groups, fresh, skillAbility } from "./character.js";
 import { rest, recoveryFields } from "./rest.js";
 import { bindImporter, abilityInputs } from "./sheet-form.js";
-import { renderTray, roll } from "./panels.js";
+import { renderTray, rollCheck } from "./panels.js";
 import { display, watchSize, stopReader } from "./reader.js";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "./style.css";
+import "./dice.css";
 import "./sky";
 import {
   getDocument,
@@ -713,9 +714,7 @@ async function act(action) {
     (a === "deleteItem" ? b.items : b.notes).splice(+k, 1);
     modal.close();
   }
-  if (a === "die")
-    return roll(+k, +$("input[name=bonus]").value, $("#mode").selectedIndex);
-  if (a === "roll") return roll(20, b.mods[k] || 0);
+  if (a === "roll") return rollCheck(b.mods[k] || 0);
   if (a === "restore") b.slots.forEach((s) => (s.count = s.max));
   if (a === "slot") {
     const s = b.slots[k];

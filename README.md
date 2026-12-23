@@ -12,6 +12,8 @@ From **Playthroughs**, choose **Complete** to keep progress in that run, update 
 
 Scroll normally within a page. At the bottom, start a fresh upward swipe to advance. At the top, swipe down to return to the previous numbered page. Use Back to retrace a story link. Swipe sideways to switch between the adventure and an attached character sheet. While zoomed in, use the toolbar buttons so swipes can pan the page.
 
+Open Dice to roll a d20. Tap another die to select it, then tap it again to add more of that type. For example, tap d6 three times for 3d6. Tap Roll or the large die to roll. The modifier applies once to the total. With a single d20 selected, Advantage keeps the higher of two rolls and Disadvantage keeps the lower. Reset returns to one d20 with no modifier.
+
 Tap the bookmark icon to review the title, category and notes before saving. Tap outside a tray, swipe it right, or use its fixed close button to return to the PDF.
 
 ## Characters and rests

@@ -1,0 +1,225 @@
+aside[data-panel="Dice"] {
+  width: min(440px, 100%);
+  background: linear-gradient(180deg, #122528, #0c191c);
+}
+aside[data-panel="Dice"] .tray-body {
+  padding: 0 20px max(22px, env(safe-area-inset-bottom));
+}
+#stage {
+  position: relative;
+  text-align: center;
+  margin: 0 -20px;
+  padding: 18px 0 23px;
+  background: radial-gradient(ellipse at 50% 47%, #22504b 0%, transparent 69%);
+}
+#face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+  width: clamp(155px, 29dvh, 225px);
+  aspect-ratio: 1;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+#face svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1;
+}
+#total {
+  font: 600 clamp(48px, 8dvh, 65px)/1 Cinzel;
+  color: #fff0c9;
+  letter-spacing: -2px;
+  text-shadow: 0 2px 9px #0007;
+  z-index: 1;
+}
+#total.wide {
+  font-size: clamp(24px, 4.8dvh, 36px);
+}
+#total.long {
+  font-size: clamp(19px, 3.6dvh, 28px);
+}
+#art {
+  transform-origin: center;
+}
+#types button {
+  position: relative;
+  touch-action: manipulation;
+}
+#types button[data-count]::after {
+  content: attr(data-count);
+  position: absolute;
+  right: -3px;
+  top: -8px;
+  background: var(--gold);
+  color: #102225;
+  font-weight: 600;
+  border-radius: 1em;
+  padding: 2px 5px;
+}
+#reset {
+  margin-left: auto;
+  color: var(--gold);
+  min-height: 42px;
+}
+#explain {
+  margin: 10px 20px 0;
+  font-size: 15px;
+  color: #eee5cd;
+  min-height: 22px;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+#explain s {
+  color: #98a7a3;
+}
+#types,
+#mode {
+  display: grid;
+  gap: 5px;
+}
+#types {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+#types button {
+  padding: 9px 0 7px;
+  gap: 6px;
+  flex-direction: column;
+  background: #122326;
+  font-size: 12px;
+  border-color: #b2c1bf30;
+  color: #c7d1cc;
+}
+#types svg {
+  width: 27px;
+  height: 27px;
+  stroke: #c5d3cc;
+  stroke-width: 1.35;
+  fill: none;
+  stroke-linejoin: round;
+}
+#types button[aria-pressed="true"],
+#types button:hover {
+  background: #e6c28512;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#types button[aria-pressed="true"] svg {
+  stroke: var(--gold);
+}
+#mode {
+  grid-template-columns: 1fr 1.3fr 1.5fr;
+  padding: 4px;
+  border: 1px solid #98aea72e;
+  border-radius: 9px;
+  background: #071417;
+  margin: 17px 0;
+}
+#mode button {
+  padding: 11px 0;
+  font-size: 13px;
+  border: none;
+  background: none;
+  color: var(--muted);
+}
+#mode button[aria-pressed="true"] {
+  background: #2a4544;
+  color: #fff4db;
+}
+#mode[hidden] {
+  display: none;
+}
+.bonus {
+  margin: 19px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 500;
+}
+.bonus div {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.bonus button {
+  width: 44px;
+  height: 42px;
+  background: #182c2e;
+  font-size: 20px;
+  color: var(--gold);
+}
+#bonus {
+  appearance: textfield;
+  text-align: center;
+  padding: 0;
+  width: 60px;
+  margin: 0;
+  font-weight: 600;
+  font-size: 19px;
+  border: 0;
+  background: transparent;
+}
+#bonus::-webkit-inner-spin-button {
+  appearance: none;
+}
+#roll {
+  font-size: 16px;
+  width: 100%;
+  min-height: 52px;
+}
+#recent {
+  margin: 18px 0 0;
+  text-align: center;
+  color: #99aeaa;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#recent:empty {
+  display: none;
+}
+#stage:before,
+#stage:after {
+  content: "✧";
+  position: absolute;
+  top: 42%;
+  color: #eac990;
+  font-size: 22px;
+}
+#stage:before {
+  left: 11%;
+}
+#stage:after {
+  right: 11%;
+}
+@media (max-height: 700px) {
+  #stage {
+    padding: 7px 0 12px;
+  }
+  #face {
+    width: 148px;
+  }
+  #total {
+    font-size: 40px;
+  }
+  .bonus,
+  #mode {
+    margin: 12px 0;
+  }
+}
+@media (max-width: 370px) {
+  aside[data-panel="Dice"] .tray-body {
+    padding-inline: 12px;
+  }
+  #stage {
+    margin-inline: -12px;
+  }
+  #mode button {
+    font-size: 12px;
+  }
+  #types {
+    gap: 3px;
+  }
+}

@@ -25,6 +25,38 @@ try {
   await p.waitForSelector(".hero");
   await p.screenshot({ path: "node_modules/preview.jpg" });
   await click("read");
+  await click("tray:3");
+  const d6 = p.locator("#types").getByText("d6", { exact: true });
+  for (let i = 0; i < 3; i++) await d6.click();
+  await p.click("#plus");
+  assert.equal(await p.innerText("#roll"), "Roll 3d6 + 1");
+  await p.click("#roll");
+  const parts = (await p.innerText("#explain")).match(/\d+/g).map(Number);
+  const [, , a, b, c, modifier, total] = parts;
+  assert([a, b, c].every((n) => n >= 1 && n <= 6));
+  assert.equal(modifier, 1);
+  assert.equal(total, a + b + c + 1);
+  await p.click("#reset");
+  assert.equal(await p.innerText("#roll"), "Roll d20");
+  for (const mode of ["Advantage", "Disadvantage"]) {
+    await p.getByText(mode, { exact: true }).click();
+    await p.click("#face");
+    const discarded = Number(await p.innerText("#explain s"));
+    const kept = Number(await p.innerText("#total"));
+    assert(mode === "Advantage" ? kept >= discarded : kept <= discarded);
+  }
+  await p.locator("#types").getByText("d20").click();
+  assert(await p.isHidden("#mode"));
+  assert.equal(await p.innerText("#roll"), "Roll 2d20");
+  await p.setViewportSize({ width: 375, height: 740 });
+  assert(await p.locator(".tray-body").evaluate(el => el.scrollWidth <= el.clientWidth));
+  await p.setViewportSize({ width: 1200, height: 800 });
+  await click("close");
+  await click("tray:0");
+  await p.locator("aside summary").first().click();
+  await p.locator('aside [data-act^="roll:"]').first().click();
+  assert.match(await p.innerText("#toast"), / = /);
+  await click("close");
   await click("goto");
   await p.fill("[name=p]", "8");
   await p.click("form .primary");

@@ -7,6 +7,11 @@ function clamp(scale, fit) {
   return Math.max(Math.min(0.6, fit), Math.min(3, scale));
 }
 
+function snap(scale, fit) {
+  const nearest = Math.abs(scale - fit) < Math.abs(scale - 1) ? fit : 1;
+  return Math.abs(scale - nearest) <= nearest * 0.04 + 1e-8 ? nearest : scale;
+}
+
 function step(scale, direction, fit) {
   const target = clamp(scale + direction * 0.2, fit);
   for (const stop of direction > 0 ? [fit, 1] : [1, fit]) {
@@ -16,7 +21,7 @@ function step(scale, direction, fit) {
     )
       return stop;
   }
-  return target;
+  return snap(target, fit);
 }
 
 function midpoint([a, b]) {
@@ -79,6 +84,7 @@ export function bindZoom(sc, paper, position, aspect, redraw) {
       if (!pinch || touches.length !== 2) return;
       const point = midpoint(touches);
       const { origin, distance } = pinch;
+      pinch.point = point;
       pinch.scale = clamp(
         (origin.scale * point.distance) / distance,
         pageFit(sc, aspect),
@@ -86,9 +92,16 @@ export function bindZoom(sc, paper, position, aspect, redraw) {
       preview(origin, point, pinch.scale);
     },
     end() {
-      const scale = pinch?.scale;
+      if (!pinch?.scale) {
+        pinch = null;
+        return;
+      }
+      const { scale, origin, point } = pinch;
       pinch = null;
-      if (scale) commit(scale, pageFit(sc, aspect));
+      const fit = pageFit(sc, aspect);
+      const finalScale = snap(scale, fit);
+      if (finalScale !== scale) preview(origin, point, finalScale);
+      commit(finalScale, fit);
     },
   };
 }

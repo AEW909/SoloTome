@@ -70,7 +70,13 @@ try {
   assert.equal(data.books[data.id].items[0].count, 3);
   assert.equal(data.books[data.id].notes.length, 0);
   assert.match(await p.innerText(".hero"), /Playthrough 2 · New route/);
+  assert.equal(await p.locator(".hero").count(), 1);
+  assert.doesNotMatch(
+    await p.innerText("main"),
+    /My adventures|Adventure tools/,
+  );
   await p.screenshot({ path: "node_modules/library.png" });
+  await click("tab:Adventures");
   await click("book:sample");
   await click("finish:" + data.id);
   await p.selectOption("[name=action]", "copy");
@@ -86,7 +92,7 @@ try {
   await p.waitForSelector(".hero");
   assert.match(await p.innerText(".hero"), /Playthrough 1/);
   await p.setViewportSize({ width: 375, height: 812 });
-  for (const screen of ["Adventures", "Playthroughs", "Characters"]) {
+  for (const screen of ["Home", "Adventures", "Playthroughs", "Characters"]) {
     await click("tab:" + screen);
     assert(
       await p.evaluate(() => document.body.scrollWidth <= innerWidth),

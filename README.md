@@ -4,7 +4,7 @@
 
 ## Reading on a tablet
 
-The **Adventures** tab shows the latest playthrough, character, level and page. Open a book’s **Playthroughs** list to continue or start another run without uploading the PDF again. Give repeat runs an optional name to tell them apart.
+**Home** shows the current playthrough, character, level and page. Under **Adventures**, open a book’s **Playthroughs** list to continue or start another run without uploading the PDF again. Give repeat runs an optional name to tell them apart.
 
 Use **Characters** to build reusable characters and edit their starting inventory. Playing creates a separate copy. Replacing a sheet, spending resources or adding notes in a playthrough leaves every other run untouched. Previous saves become playthroughs automatically, with a separate library character for each existing configured save.
 
@@ -12,7 +12,7 @@ From **Playthroughs**, choose **Complete** to keep progress in that run, update 
 
 Scroll normally within a page. At the bottom, start a fresh upward swipe to advance. At the top, swipe down to return to the previous numbered page. Use Back to retrace a story link. Swipe sideways to switch between the adventure and an attached character sheet. While zoomed in, use the toolbar buttons so swipes can pan the page.
 
-Pinch on the PDF for fine zoom control. The + and − buttons stop at both full page and page width as you zoom through them. If the whole page already fits at page width, these stops coincide.
+Pinch on the PDF for fine zoom control. Lift your fingers near full page or page width to snap into place. The + and − buttons stop at both sizes as you zoom through them. If the whole page already fits at page width, these stops coincide.
 
 On iPad, Expand reader hides the top toolbar so a downward swipe stays in the PDF. Tap the inward arrows beside Dice to restore the toolbar. To hide Safari's own controls, add Solo Tome to the Home Screen as a web app and launch it from there.
 

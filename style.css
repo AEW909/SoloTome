@@ -182,7 +182,6 @@ button.primary:hover {
   font-size: 16px;
 }
 .shelf + .row,
-.grid + .line,
 .library-actions + .line {
   margin-top: 30px;
 }
@@ -192,14 +191,16 @@ button.primary:hover {
 .wrap > .row {
   flex-wrap: wrap;
 }
-@media (max-width: 540px) {
+@media (max-width: 620px) {
   .library-tabs {
     gap: 2px;
   }
   .library-tabs button {
     padding: 11px 0;
-    font-size: 12px;
+    font-size: clamp(10px, 3.1vw, 12px);
   }
+}
+@media (max-width: 540px) {
   .saved {
     padding: 15px;
   }
@@ -269,28 +270,6 @@ small {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
-}
-.card {
-  background: #112226e6;
-  text-align: left;
-  padding: 22px;
-  justify-content: start;
-  gap: 18px;
-  overflow: hidden;
-}
-.card svg:first-child {
-  color: var(--gold);
-  width: 26px;
-  height: 26px;
-}
-.card span {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.card small {
-  display: block;
-  margin-top: 6px;
 }
 html:has(.reader),
 body:has(.reader) {
@@ -474,9 +453,6 @@ summary {
   }
   .brand {
     font-size: 16px;
-  }
-  .card {
-    padding: 15px;
   }
   .optional {
     display: none;

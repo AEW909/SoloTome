@@ -52,6 +52,22 @@ try {
     assert.fail("Missed fit-" + dimension + " while zooming " + action);
   };
   assert.equal((await sizes()).width, 1);
+  const pinchBy = async (ratio) => {
+    await p.locator("#scroll").evaluate((sc, ratio) => {
+      const touches = (gap) =>
+        [-gap, gap].map((dx) => ({ clientX: 600 + dx, clientY: 330 }));
+      sc.ontouchstart({ touches: touches(100) });
+      sc.ontouchmove({ touches: touches(100 * ratio) });
+      sc.ontouchend({ touches: [] });
+    }, ratio);
+    return sizes();
+  };
+  assert.equal((await pinchBy(1.03)).width, 1);
+  assert.equal((await pinchBy(0.97)).width, 1);
+  const free = await pinchBy(1.06);
+  assert(Math.abs(free.width - 1.06) < 0.01);
+  assert.equal((await pinchBy(1.03 / free.height)).height, 1);
+  await zoomUntil("in", "width");
   await zoomUntil("out", "height");
   assert((await sizes()).width < 1);
   await click("full");

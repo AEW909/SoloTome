@@ -91,7 +91,7 @@ let data = cloud
       id: "sample",
       books: { sample: fresh("The Wolves of Langston") },
     };
-let screen = "Adventures",
+let screen = "Home",
   selectedBook = "",
   gearId = "";
 let b = data.books[data.id],
@@ -166,7 +166,9 @@ function home() {
       ? characterList(data)
       : screen === "Playthroughs"
         ? runList(data, selectedBook)
-        : (docs[0]
+        : screen === "Adventures"
+          ? adventureList(data)
+          : docs[0]
             ? '<section class="hero"><img class="book" alt="Book cover" src="' +
               cover +
               '"><div>' +
@@ -201,44 +203,12 @@ function home() {
                     "book-open",
                     "primary",
                   )) +
-              "</div></section>" +
-              (b.completed
-                ? ""
-                : '<h2 class="line">Adventure tools</h2><div class="grid">' +
-                  titles
-                    .slice(0, 3)
-                    .map((t, i) =>
-                      btn(
-                        "open:" + i,
-                        "<span>" +
-                          t +
-                          "<small>" +
-                          [
-                            b.name
-                              ? esc(b.name) + " · " + b.hp + "/" + b.max + " HP"
-                              : "Set up your character",
-                            b.items.length
-                              ? b.items.length +
-                                (b.items.length === 1 ? " item" : " items")
-                              : "Items & resources",
-                            b.notes.length
-                              ? b.notes.length +
-                                (b.notes.length === 1 ? " entry" : " entries")
-                              : "Notes & bookmarks",
-                          ][i] +
-                          "</small></span>" +
-                          icon("chevron-right"),
-                        symbols[i],
-                        "card",
-                      ),
-                    )
-                    .join("") +
-                  "</div>")
+              "</div></section>"
             : '<section class="hero"><div>' +
               tag("Your private library") +
               "<h1>Begin your story</h1><p>Add your adventure PDF and an optional character sheet.<br>Sign in on any device to pick up where you left off.</p>" +
               btn("new", "Import PDF", "book-open", "primary") +
-              "</div></section>") + adventureList(data)) +
+              "</div></section>") +
     (cloud ? accountBar() : tag("Local preview · Saved on this device")) +
     '<p class="dedication">Made with love for Sarah Wilkinson, using AI without stealing anyone’s work!</p>' +
     "</div>";
@@ -479,7 +449,7 @@ async function act(action) {
   }
   if (a === "resume") {
     await load(k);
-    screen = "Adventures";
+    screen = "Home";
     selectedBook = "";
     return act("read");
   }
@@ -496,7 +466,7 @@ async function act(action) {
           delete data.books[id];
           throw e;
         }
-        screen = "Adventures";
+        screen = "Home";
         selectedBook = "";
         return d.character ? () => act("read") : () => setup();
       },
@@ -566,21 +536,17 @@ async function act(action) {
           delete data.adventures[id];
           throw e;
         }
-        screen = "Adventures";
+        screen = "Home";
         selectedBook = "";
         if (d.sheet.size) return () => setup();
       },
     );
   if (a === "home") return home();
-  if (a === "read" || a === "open") {
+  if (a === "read") {
     reading = true;
     b.started = true;
     b.lastPlayed = Date.now();
     show();
-    if (k !== undefined) {
-      tray(titles[k]);
-      if (k === "0" && !b.name) setup();
-    }
     return;
   }
   if (a === "tray") return tray(titles[k]);

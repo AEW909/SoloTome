@@ -13,7 +13,7 @@ export const runTitle = (r) =>
   "Playthrough " + r.number + (r.label ? " · " + esc(r.label) : "");
 export const tabs = (screen) =>
   '<nav class="library-tabs">' +
-  ["Adventures", "Characters", "Playthroughs"]
+  ["Home", "Adventures", "Characters", "Playthroughs"]
     .map((t) => btn("tab:" + t, t, "", screen === t ? "active" : "ghost"))
     .join("") +
   "</nav>";
@@ -71,7 +71,7 @@ export function runList(data, book) {
 }
 export function adventureList(data) {
   const books = Object.entries(data.adventures);
-  if (!books.length) return "";
+  if (!books.length) return "<p>Add an adventure to begin.</p>";
   return (
     line("My adventures") +
     '<div class="shelf">' +

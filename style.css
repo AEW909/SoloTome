@@ -4,30 +4,28 @@
 :root {
   color-scheme: dark;
   --gold: #e6c285;
-  --line: #dfc58c40;
-  --panel: #101e21;
+  --line: #dfc58c45;
+  --panel: #112623;
   --muted: #b2c1bf;
 }
 body {
-  background: #081417;
+  background: #0a181a;
   color: #fff8e9;
   margin: 0;
   font:
     14px Inter,
     sans-serif;
 }
-#sky {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-}
 main {
   min-height: 100dvh;
   background:
-    linear-gradient(90deg, #061316a6, transparent 80%),
-    linear-gradient(transparent 48%, #081417 88%);
+    linear-gradient(180deg, #0a181a24, #0a181a 98%) center top / 100% 850px no-repeat,
+    linear-gradient(90deg, #081719db, #0a181a26) center top / 100% 850px no-repeat,
+    url("/lantern-pass.jpg") 92% top / max(100%, 1510px) auto no-repeat,
+    #0a181a;
+}
+main:has(.reader) {
+  background: #0a181a;
 }
 h1,
 h2,
@@ -72,9 +70,9 @@ footer {
   font-size: 21px;
   color: var(--gold);
 }
-.brand svg {
-  width: 32px;
-  height: 32px;
+.brand img {
+  border-radius: 8px;
+  flex: none;
 }
 button,
 input,
@@ -96,7 +94,7 @@ button {
 }
 button:hover,
 button.active {
-  background: #304044;
+  background: #26423c;
   border-color: var(--gold);
   color: var(--gold);
 }
@@ -125,6 +123,11 @@ button.primary:hover {
   width: min(1160px, 88%);
   margin: auto;
   padding-bottom: 40px;
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 .library-tabs {
   display: flex;
@@ -168,7 +171,7 @@ button.primary:hover {
   margin: 16px 0 32px;
 }
 .saved {
-  background: #0b1b1ff2;
+  background: linear-gradient(145deg, #18332ef7, #0d211ff7);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 20px;
@@ -282,7 +285,7 @@ body:has(.reader) {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: #091316;
+  background: #0a181a;
 }
 .reader header,
 footer {
@@ -490,7 +493,7 @@ summary {
 .login form {
   padding: 34px;
   width: min(410px, 100%);
-  background: #0c1a1ee6;
+  background: linear-gradient(150deg, #18332ff5, #0b1e1ff5);
   border: 1px solid var(--line);
   border-radius: 16px;
 }
@@ -531,6 +534,7 @@ body:has(.reader) footer {
 aside {
   z-index: 4;
   width: min(440px, 95vw);
+  background: linear-gradient(165deg, #162f2b, #0d201e 68%);
   display: flex;
   flex-direction: column;
   overflow: hidden;

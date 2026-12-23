@@ -36,7 +36,6 @@ import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-600.css";
 import "./style.css";
 import "./dice.css";
-import "./sky";
 import {
   getDocument,
   GlobalWorkerOptions,
@@ -157,7 +156,7 @@ function home() {
 
   main.innerHTML =
     '<header><div class="brand">' +
-    icon("book-open") +
+    '<img src="/tome-mark.svg" width="36" height="36" alt="">' +
     "Solo Tome</div>" +
     btn("new", "Add adventure", "plus") +
     '</header><div class="wrap">' +
@@ -724,7 +723,7 @@ document.onkeydown = (e) => {
 main.innerHTML =
   '<div class="brand" style="height:100dvh;justify-content:center">' +
   icon("book-open") +
-  "Solo Tome</div>";
+  '<img src="/tome-mark.svg" width="48" height="48" alt="">Solo Tome</div>';
 icons();
 async function initialise(payload) {
   if (!cloud && !payload.version) {

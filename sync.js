@@ -36,7 +36,7 @@ export function accountBar() {
 }
 function login(register = false) {
   main.innerHTML =
-    '<section class="wrap login"><form><div class="brand">✧ Solo Tome</div><h2>' +
+    '<section class="wrap login"><form><div class="brand"><img src="/tome-mark.svg" width="40" height="40" alt="">Solo Tome</div><h2>' +
     (register ? "Create account" : "Welcome back") +
     '</h2><label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password<input type="password" name="password" minlength="8" required autocomplete="' +
     (register ? "new" : "current") +

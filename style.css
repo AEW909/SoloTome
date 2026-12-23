@@ -264,7 +264,9 @@ a:focus-visible {
   color: var(--muted);
 }
 .recent-details h3 {
-  font: 600 14px Inter, sans-serif;
+  font:
+    600 14px Inter,
+    sans-serif;
   color: #fff8e9;
 }
 .recent-character {
@@ -846,6 +848,41 @@ aside details svg {
 dialog details input[type="number"] {
   display: block;
   width: 100%;
+}
+.character-editor label:has(input:not([type="checkbox"])) {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.character-editor label > input:not([type="checkbox"]) {
+  margin-top: 0;
+  padding: 7px 9px;
+  font-size: 16px;
+  min-height: 38px;
+}
+.character-editor label > input[type="number"] {
+  width: min(100%, 5.5rem);
+}
+.character-editor .row,
+.character-editor .grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
+}
+.character-editor .grid label,
+.character-editor .stat-grid label {
+  margin: 4px 0;
+}
+.character-editor .ability-input {
+  margin: 2px 0;
+}
+.character-avatar-editor .artwork-preview {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 @media (max-width: 365px) {
   .stat-grid {

@@ -55,8 +55,11 @@ try {
   await p.waitForSelector(".saved:nth-child(2)");
   await click("tab:Adventures");
   assert.equal(await p.locator("header [data-act=new]").count(), 0);
-  await p.locator(".wrap > .row").filter({ hasText: "Adventures" })
-    .getByRole("button", { name: "Add adventure" }).waitFor();
+  await p
+    .locator(".wrap > .row")
+    .filter({ hasText: "Adventures" })
+    .getByRole("button", { name: "Add adventure" })
+    .waitFor();
   await click("start:sample");
   await p.selectOption("[name=character]", "sample");
   await p.fill("[name=label]", "New route");
@@ -109,6 +112,34 @@ try {
     );
   }
   await click("hero:sample");
+  for (const viewport of [
+    { width: 820, height: 1180 },
+    { width: 375, height: 812 },
+  ]) {
+    await p.setViewportSize(viewport);
+    const dimensions = await p
+      .locator('dialog input[name="level"]')
+      .evaluate((input) => {
+        const label = input.labels[0];
+        const text = document.createRange();
+        text.selectNodeContents(label.firstChild);
+        return {
+          gap:
+            input.getBoundingClientRect().top -
+            text.getBoundingClientRect().bottom,
+          width: input.getBoundingClientRect().width,
+        };
+      });
+    assert(
+      dimensions.gap >= 4 && dimensions.width <= 88,
+      JSON.stringify(dimensions),
+    );
+    assert(
+      await p
+        .locator("dialog")
+        .evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth),
+    );
+  }
   await p.setInputFiles('dialog [name="avatar"]', "public/tome-192.png");
   await submit();
   await p.waitForSelector(".saved .avatar");
@@ -156,7 +187,9 @@ try {
   await click("archiveHero:" + ashCharacter);
   await p.getByText("Archived", { exact: true }).click();
   await click("removeHero:" + ashCharacter);
-  await p.getByRole("heading", { name: "Delete archived character?" }).waitFor();
+  await p
+    .getByRole("heading", { name: "Delete archived character?" })
+    .waitFor();
   await submit();
   assert.equal((await state()).characters[ashCharacter], undefined);
   await click("tab:Adventures");
@@ -180,7 +213,9 @@ try {
   await p.setInputFiles('dialog [name="book"]', {
     name: "adventure.pdf",
     mimeType: "application/pdf",
-    buffer: await readFile("Adventures/The Wolves of Langston v1.5 (tablet or computer).pdf"),
+    buffer: await readFile(
+      "Adventures/The Wolves of Langston v1.5 (tablet or computer).pdf",
+    ),
   });
   await submit();
   await p

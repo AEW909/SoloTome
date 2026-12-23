@@ -413,24 +413,26 @@ function artworkField(key, label, current, resetLabel) {
 function setup(target = b, templateId = "", attached = docs[1], start = false) {
   form(
     templateId ? "Library character" : "Playthrough character",
-    field(
-      "sheet",
-      "Replace or attach character PDF",
-      "",
-      "file",
-      'accept="application/pdf"',
-    ) +
+    field("name", "Character name", target.name, "text", "required") +
+      '<div class="character-avatar-editor">' +
+      artworkField(
+        "avatar",
+        target.avatar ? "Replace avatar" : "Upload avatar (optional)",
+        target.avatar,
+        "Remove avatar",
+      ) +
+      "</div>" +
+      field(
+        "sheet",
+        "Replace or attach character PDF",
+        "",
+        "file",
+        'accept="application/pdf"',
+      ) +
       (attached
         ? '<button type="button" id="scan">Read attached sheet</button>'
         : "") +
       '<p id="import-status" role="status">Choose a D&amp;D Beyond export to fill these fields, or enter your stats manually.</p>' +
-      field("name", "Character name", target.name, "text", "required") +
-      artworkField(
-        "avatar",
-        "Character avatar (optional)",
-        target.avatar,
-        "Remove avatar",
-      ) +
       row(
         num("level", "Level", target.level),
         num("ac", "AC", target.ac),
@@ -520,7 +522,9 @@ function setup(target = b, templateId = "", attached = docs[1], start = false) {
     modal.addEventListener("close", () => attached.loadingTask.destroy(), {
       once: true,
     });
-  bindImporter(modal.querySelector("form"), target, attached, pdf);
+  const editor = modal.querySelector("form");
+  editor.classList.add("character-editor");
+  bindImporter(editor, target, attached, pdf);
 }
 
 function tray(t) {

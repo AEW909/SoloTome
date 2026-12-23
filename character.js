@@ -1,9 +1,29 @@
 const abilities = "STR DEX CON INT WIS CHA".split(" ");
-const skills =
-  "Acrobatics,Animal Handling,Arcana,Athletics,Deception,History,Insight,Intimidation,Investigation,Medicine,Nature,Perception,Performance,Persuasion,Religion,Sleight of Hand,Stealth,Survival".split(
-    ",",
-  );
-const groups = [abilities, skills, abilities.map((a) => a + " save")];
+export const skillAbility = {
+  Acrobatics: "DEX",
+  "Animal Handling": "WIS",
+  Arcana: "INT",
+  Athletics: "STR",
+  Deception: "CHA",
+  History: "INT",
+  Insight: "WIS",
+  Intimidation: "CHA",
+  Investigation: "INT",
+  Medicine: "WIS",
+  Nature: "INT",
+  Perception: "WIS",
+  Performance: "CHA",
+  Persuasion: "CHA",
+  Religion: "INT",
+  "Sleight of Hand": "DEX",
+  Stealth: "DEX",
+  Survival: "WIS",
+};
+const groups = [
+  abilities,
+  Object.keys(skillAbility),
+  abilities.map((a) => a + " save"),
+];
 function fresh(title) {
   return {
     title,
@@ -28,3 +48,27 @@ function fresh(title) {
 }
 
 export { groups, fresh };
+export function restOptions(b, long) {
+  const options = [];
+  const add = (label, obj, key, target) => {
+    if (obj[key] !== target)
+      options.push({
+        label,
+        from: obj[key],
+        to: target,
+        apply: () => (obj[key] = target),
+      });
+  };
+  if (long) {
+    add("Hit points", b, "hp", b.max);
+    add("Temporary HP", b, "temp", 0);
+    b.slots.forEach((slot, i) =>
+      add("Level " + (i + 1) + " spell slots", slot, "count", slot.max),
+    );
+  }
+  for (const it of b.items) {
+    if (it.max && (it.recovery === "short" || (long && it.recovery === "long")))
+      add(it.name, it, "count", it.max);
+  }
+  return options;
+}

@@ -8,6 +8,14 @@ Scroll normally within a page. At the bottom, start a fresh upward swipe to adva
 
 Tap the bookmark icon to review the title, category and notes before saving. Tap outside a tray, swipe it right, or use its fixed close button to return to the PDF.
 
+## Characters and rests
+
+Attach a D&D Beyond PDF when adding an adventure or from **Character → Edit**. Use **Read attached sheet** to import from a sheet you already added. The browser reads named PDF fields locally. Review the highlighted values and choose **Save**. Check unlisted spell levels manually. Image-only PDFs can be attached and filled in by hand.
+
+Skills show their underlying ability modifier and the total used for the roll. Editing an ability score adjusts related skill and saving throw totals by the change in that modifier. You can still edit the totals directly. Replacing an existing sheet preserves current HP and spent slots up to the new limits.
+
+Set a charged item's recovery to manual, short or long rest, long rest only, or a custom trigger. Use **Refill** when a manual or custom trigger occurs. The rest preview lets you leave individual recoveries unchecked. For short rests, enter any HP regained from hit dice.
+
 ## Development
 
 Run `npm ci` and `npm run dev` for the device-only prototype. It uses the local Adventures folder and does not connect to the production account. Production builds use the hosted API. Never put books in public or dist. The browser caches imported PDFs in IndexedDB by account and file ID. On shared devices, clear site data after signing out to remove local copies.
@@ -19,6 +27,8 @@ Vercel serves the Vite build and api/tome.js. The API forwards session cookies t
 For a separate deployment, use your own Neon project with Auth, backend/schema.sql, a private books bucket and backend/index.mjs deployed as a Neon function. Update the endpoints in api/tome.js and trust your own public origin in Neon Auth. Supply your own PDFs locally. No adventure or character documents are distributed here.
 
 ## Tests
+
+Run `npm test` for the importer and recovery tests using synthetic data.
 
 `node test-speed.mjs` exercises a repeated hyperlink and Back on the sample adventure at 820 × 1180 and 2× pixel density. It measures the time until the new page and its links are present, including the animation frame used to check them. This is a local navigation benchmark, not a measure of network speed or physical iPad performance. Set WEBKIT_PATH for WebKit.
 

@@ -13,7 +13,9 @@ import {
   toast,
 } from "./ui.js";
 import { file } from "./files.js";
-import { groups, fresh } from "./character.js";
+import { groups, fresh, skillAbility } from "./character.js";
+import { rest, recoveryFields } from "./rest.js";
+import { bindImporter, abilityInputs } from "./sheet-form.js";
 import { renderTray, roll } from "./panels.js";
 import { display, watchSize, stopReader } from "./reader.js";
 import "@fontsource/cinzel/latin-600.css";
@@ -50,11 +52,14 @@ function form(title, fields, submit, caption = "Save") {
     e.target.append(status);
     status.setAttribute("role", "status");
     try {
-      await submit(data);
+      const after = await submit(data);
       save();
+      if (reading)
+        $("footer button").lastChild.textContent = b.hp + "/" + b.max + " HP";
       modal.close();
       if (!reading) home();
       else if (panel) tray(panel);
+      if (typeof after === "function") after();
     } catch (err) {
       status.textContent = err.message;
       e.submitter.disabled = false;
@@ -303,6 +308,10 @@ function setup() {
       "file",
       'accept="application/pdf"',
     ) +
+      (docs[1]
+        ? '<button type="button" id="scan">Read attached sheet</button>'
+        : "") +
+      '<p id="import-status" role="status">Choose a D&amp;D Beyond export to fill these fields, or enter your stats manually.</p>' +
       field("name", "Character name", b.name) +
       row(
         num("level", "Level", b.level),
@@ -326,7 +335,18 @@ function setup() {
             '<details name="edit-stats"><summary>' +
             ["Abilities", "Skills", "Saving throws"][i] +
             '</summary><div class="stat-grid">' +
-            g.map((k) => num(k, k, b.mods[k] || 0, -99)).join("") +
+            (i === 0
+              ? abilityInputs(b)
+              : g
+                  .map((k) =>
+                    num(
+                      k,
+                      k + (skillAbility[k] ? " · " + skillAbility[k] : ""),
+                      b.mods[k] || 0,
+                      -99,
+                    ),
+                  )
+                  .join("")) +
             "</div></details>",
         )
         .join(""),
@@ -344,6 +364,9 @@ function setup() {
       b.name = d.name;
       for (const k of ["level", "ac", "init", "hp", "max", "temp"])
         b[k] = +d[k];
+      b.scores = {};
+      for (const key of groups[0])
+        if (d["score" + key]) b.scores[key] = +d["score" + key];
       groups.flat().forEach((k) => (b.mods[k] = +d[k]));
       b.slots = Array.from({ length: 9 }, (_, i) => {
         const max = Math.min(99, +d["s" + i]),
@@ -356,6 +379,7 @@ function setup() {
       if (side) await show();
     },
   );
+  bindImporter(modal.querySelector("form"), b, docs[1], pdf);
 }
 
 function tray(t) {
@@ -401,6 +425,7 @@ async function act(action) {
         data.books[id] = fresh(d.title);
         if (d.sheet.size) data.books[id].sheetKey = sheetKey;
         await load(id);
+        if (d.sheet.size) return setup;
       },
     );
   if (a === "home") return home();
@@ -417,6 +442,8 @@ async function act(action) {
   if (a === "tray") return tray(titles[k]);
   if (a === "close") return tray("");
   if (a === "setup") return setup();
+  if (a === "rest") return rest(b, k === "long", form);
+  if (a === "refill") b.items[k].count = b.items[k].max;
   if (a === "switch") {
     if (!docs[1]) return setup();
     tray("");
@@ -507,6 +534,7 @@ async function act(action) {
           field("count", "Charges", it.count, "number", 'min="0"'),
           field("max", "Max charges", it.max || "", "number", 'min="1"'),
         ) +
+        recoveryFields(it) +
         '<label><input type="checkbox" name="pin" ' +
         (it.pin ? "checked" : "") +
         "> Pin to character</label>" +

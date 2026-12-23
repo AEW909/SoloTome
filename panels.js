@@ -1,5 +1,6 @@
 import { $, main, icons, esc, btn, num, row, tag, toast } from "./ui.js";
-import { groups } from "./character.js";
+import { groups, skillAbility } from "./character.js";
+import { recoveryText } from "./rest.js";
 function counter(k, t, n, max) {
   return row(
     "<span>" + esc(t) + "</span>",
@@ -23,6 +24,13 @@ function itemView(it, i) {
     "</small>" +
     (it.qty !== "" ? counter("q" + i, "Quantity", it.qty) : "") +
     (it.max ? counter("c" + i, "Charges", it.count, it.max) : "") +
+    (it.max
+      ? '<div class="row"><small>' +
+        esc(recoveryText(it)) +
+        "</small>" +
+        btn("refill:" + i, "Refill", "", "ghost") +
+        "</div>"
+      : "") +
     "</article>"
   );
 }
@@ -66,10 +74,18 @@ export function renderTray(t, b, docs, close) {
         esc(b.name || "Adventurer") + " · L" + b.level,
         btn("setup", "Edit", "settings"),
       ) +
-      row("AC " + b.ac, "Initiative " + signed(b.init)) +
+      '<div class="defences"><div>Armour class<strong>' +
+      b.ac +
+      "</strong></div><div>Initiative<strong>" +
+      signed(b.init) +
+      "</strong></div></div>" +
       counter("hp", "Hit points", b.hp, b.max) +
       counter("temp", "Temporary HP", b.temp) +
       counter("insp", "Inspiration", b.insp) +
+      '<div class="rests">' +
+      btn("rest:short", "Short rest") +
+      btn("rest:long", "Long rest") +
+      "</div>" +
       (b.slots.some((s) => s.max)
         ? tag("Spell slots") +
           b.slots
@@ -99,9 +115,27 @@ export function renderTray(t, b, docs, close) {
             ["Abilities", "Skills", "Saving throws"][i] +
             '</summary><div class="stat-grid">' +
             g
-              .map((k) =>
-                row(k, btn("roll:" + k, signed(b.mods[k] || 0), "dices")),
-              )
+              .map((k) => {
+                const base = skillAbility[k];
+                const hint = base
+                  ? base + " " + signed(b.mods[base] || 0)
+                  : b.scores?.[k]
+                    ? "Score " + b.scores[k]
+                    : "";
+                return row(
+                  "<span>" +
+                    k +
+                    (hint ? "<small>" + hint + "</small>" : "") +
+                    "</span>",
+                  btn(
+                    "roll:" + k,
+                    signed(b.mods[k] || 0),
+                    "dices",
+                    "",
+                    k + " check",
+                  ),
+                );
+              })
               .join("") +
             "</div></details>",
         )

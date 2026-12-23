@@ -205,6 +205,7 @@ function home() {
           .join("")
       : "") +
     (cloud ? accountBar() : tag("Local preview · Saved on this device")) +
+    '<p class="dedication">Made with love for Sarah Wilkinson, using AI without stealing anyone’s work!</p>' +
     "</div>";
   icons();
 }

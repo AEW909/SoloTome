@@ -161,6 +161,13 @@ small {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.dedication {
+  margin: 24px 0 0;
+  font-size: 12px;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--gold);
+}
 .hero p {
   margin: 20px 0 28px;
   color: #eee5d6;

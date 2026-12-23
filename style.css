@@ -230,19 +230,56 @@ a:focus-visible {
   object-fit: contain;
 }
 .recent-runs {
+  margin: 0 0 14px;
+}
+.recent-runs h2 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.recent-runs ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0d211fed;
+}
+.recent-runs li {
   display: grid;
-  gap: 12px;
-  margin: 12px 0 24px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px 5px 14px;
 }
-.recent-runs .row {
+.recent-runs li + li {
+  border-top: 1px solid var(--line);
+}
+.recent-details {
+  display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
+  gap: 3px 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: var(--muted);
 }
-.recent-runs .hero-name {
-  margin-top: 7px;
-  font-size: 14px;
+.recent-details h3 {
+  font: 600 14px Inter, sans-serif;
+  color: #fff8e9;
 }
-.recent-runs p {
-  margin-bottom: 0;
+.recent-character {
+  color: var(--gold);
+}
+.recent-character .avatar {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.recent-runs button {
+  padding: 6px 10px;
+  min-height: 44px;
+  font-size: 13px;
 }
 .saved .tag,
 .saved > .hero-name:first-child {
@@ -285,12 +322,11 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 6%;
-  padding: clamp(48px, 9vh, 120px) 0;
-  min-height: min(52vh, 550px);
+  padding: clamp(24px, 5vh, 64px) 0;
 }
 .book {
   width: 24%;
-  max-width: 278px;
+  max-width: 225px;
   aspect-ratio: 0.77;
   object-fit: cover;
   border-radius: 3px 9px 9px 3px;
@@ -324,8 +360,11 @@ small {
   color: var(--gold);
 }
 .hero p {
-  margin: 20px 0 28px;
+  margin: 10px 0 18px;
   color: #eee5d6;
+}
+.hero h1 + .primary {
+  margin-top: 16px;
 }
 .line {
   margin: 10px 0 20px;
@@ -513,13 +552,26 @@ summary {
     grid-template-columns: 1fr;
   }
   .hero {
-    flex-direction: column;
-    align-items: start;
-    gap: 14px;
-    padding: 32px 0;
+    gap: 16px;
+    padding: 22px 0;
   }
   .book {
-    width: 38%;
+    width: 26%;
+    flex-shrink: 0;
+  }
+  .hero h1 {
+    font-size: clamp(23px, 6.5vw, 32px);
+  }
+  .hero .tag {
+    margin: 0 0 8px;
+  }
+  .hero .hero-name {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .hero button.primary {
+    padding-inline: 12px;
+    min-height: 44px;
   }
   .brand {
     font-size: 16px;

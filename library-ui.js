@@ -32,30 +32,30 @@ export function recentPlaythroughs(data, limit = 2) {
     .slice(0, limit);
   if (!recent.length) return "";
   return (
-    line("Recently played") +
-    '<div class="recent-runs">' +
+    '<section class="recent-runs" aria-labelledby="recent-heading">' +
+    '<h2 id="recent-heading">Recently played</h2><ul>' +
     recent
       .map(
         ([id, run]) =>
-          '<article class="saved">' +
-          row(
-            "<div><h3>" +
-              esc(run.title) +
-              "</h3>" +
-              heroName(run) +
-              "<p>" +
-              runTitle(run) +
-              " · Page " +
-              run.pos[0].page +
-              "</p></div>",
-            run.completed
-              ? btn("journal:" + id, "View journal")
-              : btn("resume:" + id, "Resume"),
-          ) +
-          "</article>",
+          '<li><div class="recent-details"><h3>' +
+          esc(run.title) +
+          '</h3><span class="recent-character">' +
+          imageMarkup(run.avatar, "avatar") +
+          esc(run.name || "Adventurer") +
+          " · Level " +
+          esc(run.level) +
+          "</span><span>" +
+          runTitle(run) +
+          "</span><span>Page " +
+          run.pos[0].page +
+          "</span></div>" +
+          (run.completed
+            ? btn("journal:" + id, "View journal")
+            : btn("resume:" + id, "Resume")) +
+          "</li>",
       )
       .join("") +
-    "</div>"
+    "</ul></section>"
   );
 }
 function shelves(entries, card) {

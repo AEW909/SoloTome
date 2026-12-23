@@ -204,8 +204,13 @@ async function selectActiveRun() {
   if (next) data.id = next[0];
   else delete data.id;
   save();
-  home();
-  if (next) await load(next[0]);
+  if (!next) return home();
+  try {
+    await load(next[0]);
+  } catch (error) {
+    home();
+    throw error;
+  }
 }
 const titles = ["Character", "Inventory", "Journal", "Dice"],
   symbols = ["user-round", "backpack", "notebook-pen", "dices"];

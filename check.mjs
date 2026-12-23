@@ -267,9 +267,24 @@ try {
       [dx, dy],
     );
   }
-  await swipe(-160, 0);
-  await p.waitForSelector(".departing canvas");
-  await p.waitForSelector(".departing", { state: "detached" });
+  async function animatedSwipe(dx, dy) {
+    // Watch before the swipe. A slow WebKit round trip can outlast the slide.
+    await p.locator(".page-stage").evaluate((stage) => {
+      delete stage.dataset.sawSlide;
+      const observer = new MutationObserver(() => {
+        const slide = stage.querySelector(".departing");
+        if (slide?.querySelector("canvas") && slide.getAnimations().length) {
+          stage.dataset.sawSlide = "true";
+          observer.disconnect();
+        }
+      });
+      observer.observe(stage, { childList: true });
+    });
+    await swipe(dx, dy);
+    await p.waitForSelector(".page-stage[data-saw-slide]");
+    await p.waitForSelector(".departing", { state: "detached" });
+  }
+  await animatedSwipe(-160, 0);
   await p.getByText("1 / 102", { exact: true }).waitFor();
   await swipe(0, -150);
   await p.getByText("1 / 102", { exact: true }).waitFor();
@@ -287,11 +302,9 @@ try {
       return claimed;
     }),
   );
-  await swipe(0, -150);
+  await animatedSwipe(0, -150);
   await p.getByText("2 / 102", { exact: true }).waitFor();
   assert.deepEqual(await p.locator(".reader header").boundingBox(), header);
-  await p.waitForSelector(".departing canvas");
-  await p.waitForSelector(".departing", { state: "detached" });
   await click("full");
   assert(await p.isHidden(".reader header"));
   assert(await p.evaluate(() => !document.fullscreenElement));

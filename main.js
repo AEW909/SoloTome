@@ -1,9 +1,17 @@
-import { migrate, newRun, snapshot } from "./library.js";
+import {
+  deleteAdventure,
+  migrate,
+  newRun,
+  renameAdventure,
+  runs,
+  snapshot,
+} from "./library.js";
 import {
   tabs,
   heroName,
   runTitle,
   adventureList,
+  recentPlaythroughs,
   runList,
   characterList,
   characterChoice,
@@ -25,7 +33,7 @@ import {
   tag,
   toast,
 } from "./ui.js";
-import { file } from "./files.js";
+import { coverCache, file } from "./files.js";
 import { groups, fresh, skillAbility } from "./character.js";
 import { rest, recoveryFields } from "./rest.js";
 import { bindImporter, abilityInputs } from "./sheet-form.js";
@@ -104,6 +112,48 @@ function save() {
   localStorage.setItem("tome-v1", JSON.stringify(data));
 }
 const pdf = async (f) => getDocument({ data: await f.arrayBuffer() }).promise;
+async function renderCover(doc, width) {
+  const page = await doc.getPage(1);
+  const canvas = document.createElement("canvas");
+  const viewport = page.getViewport({
+    scale: width / page.getViewport({ scale: 1 }).width,
+  });
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  await page.render({
+    canvas,
+    canvasContext: canvas.getContext("2d"),
+    viewport,
+  }).promise;
+  page.cleanup();
+  return canvas.toDataURL("image/jpeg", 0.84);
+}
+async function showAdventureCovers() {
+  for (const image of main.querySelectorAll("img[data-adventure-cover]")) {
+    if (!image.isConnected) return;
+    const key = image.dataset.adventureCover;
+    let doc;
+    try {
+      let thumbnail = await coverCache(key).catch(() => undefined);
+      if (!thumbnail && b?.adventureId === key) thumbnail = cover;
+      if (!thumbnail) {
+        const blob = await file(key, undefined, "adventure cover", true);
+        if (!blob || !image.isConnected) continue;
+        doc = await pdf(blob);
+        thumbnail = await renderCover(doc, 240);
+        await coverCache(key, thumbnail).catch(() => {});
+      }
+      if (image.isConnected && thumbnail) {
+        image.src = thumbnail;
+        image.hidden = false;
+      }
+    } catch {
+      // An unavailable PDF leaves the book icon in place.
+    } finally {
+      await doc?.loadingTask.destroy();
+    }
+  }
+}
 async function load(id) {
   let s = data.books[id],
     f = await file(s.adventureId);
@@ -125,26 +175,37 @@ async function load(id) {
   }
   const doc = await pdf(f),
     sheet = await file(s.sheetKey, undefined, "character sheet");
-  const page = await doc.getPage(1),
-    canvas = document.createElement("canvas"),
-    viewport = page.getViewport({
-      scale: 620 / page.getViewport({ scale: 1 }).width,
-    });
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  await page.render({
-    canvas,
-    canvasContext: canvas.getContext("2d"),
-    viewport,
-  }).promise;
+  const heroCover = await renderCover(doc, 620);
+  if (!(await coverCache(s.adventureId).catch(() => undefined)))
+    await coverCache(s.adventureId, await renderCover(doc, 240)).catch(
+      () => {},
+    );
   const next = [doc, sheet ? await pdf(sheet) : null];
-  cover = canvas.toDataURL("image/jpeg", 0.9);
+  cover = heroCover;
   docs.forEach((d) => d?.loadingTask.destroy());
   docs = next;
   b = s;
   data.id = id;
   save();
   home();
+}
+async function selectActiveRun() {
+  const next = runs(data).find(
+    ([, run]) => !data.adventures[run.adventureId]?.archived,
+  );
+  if (next?.[0] === data.id && docs[0]) {
+    save();
+    return home();
+  }
+  docs.forEach((doc) => doc?.loadingTask.destroy());
+  docs = [];
+  cover = "";
+  b = undefined;
+  if (next) data.id = next[0];
+  else delete data.id;
+  save();
+  home();
+  if (next) await load(next[0]);
 }
 const titles = ["Character", "Inventory", "Journal", "Dice"],
   symbols = ["user-round", "backpack", "notebook-pen", "dices"];
@@ -202,7 +263,8 @@ function home() {
                     "book-open",
                     "primary",
                   )) +
-              "</div></section>"
+              "</div></section>" +
+              recentPlaythroughs(data)
             : '<section class="hero"><div>' +
               tag("Your private library") +
               "<h1>Begin your story</h1><p>Add your adventure PDF and an optional character sheet.<br>Sign in on any device to pick up where you left off.</p>" +
@@ -212,6 +274,7 @@ function home() {
     '<p class="dedication">Made with love for Sarah Wilkinson, using AI without stealing anyone’s work!</p>' +
     "</div>";
   icons();
+  if (screen === "Adventures") showAdventureCovers();
 }
 const pos = () => b.pos[side];
 async function show(
@@ -439,6 +502,47 @@ async function act(action) {
     selectedBook = k;
     return home();
   }
+  if (a === "renameBook")
+    return form(
+      "Rename adventure",
+      field(
+        "title",
+        "Adventure title",
+        data.adventures[k].title,
+        "text",
+        "required",
+      ),
+      (d) => renameAdventure(data, k, d.title),
+      "Rename",
+    );
+  if (a === "archiveBook" || a === "restoreBook") {
+    data.adventures[k].archived = a === "archiveBook";
+    return selectActiveRun();
+  }
+  if (a === "archiveHero" || a === "restoreHero") {
+    data.characters[k].archived = a === "archiveHero";
+    save();
+    return home();
+  }
+  if (a === "removeBook") {
+    const count = runs(data, k).length;
+    return form(
+      "Delete archived adventure?",
+      "<p>Delete <strong>" +
+        esc(data.adventures[k].title) +
+        "</strong> and " +
+        count +
+        " linked playthrough" +
+        (count === 1 ? "" : "s") +
+        "? This permanently removes their journals, progress, inventory and customised characters. Reusable library characters are kept.</p>",
+      () => {
+        deleteAdventure(data, k);
+        if (selectedBook === k) selectedBook = "";
+        if (!data.books[data.id]) delete data.id;
+      },
+      "Delete permanently",
+    );
+  }
   if (a === "journal") return journal(data.books[k]);
   if (a === "finish") return complete(data, k, form);
   if (a === "reopen") {
@@ -453,7 +557,8 @@ async function act(action) {
     return act("read");
   }
   if (a === "start") {
-    if (!Object.keys(data.adventures).length) return act("new");
+    if (!Object.values(data.adventures).some((book) => !book.archived))
+      return act("new");
     return form(
       "New playthrough",
       startFields(data, k, j),
@@ -733,7 +838,12 @@ async function initialise(payload) {
     }
   }
   data = migrate(payload);
-  if (!data.id) return home();
+  if (
+    data.books[data.id] &&
+    data.adventures[data.books[data.id].adventureId]?.archived
+  )
+    return selectActiveRun();
+  if (!data.books[data.id]) return home();
   await load(data.id);
 }
 if (cloud) connect(initialise);

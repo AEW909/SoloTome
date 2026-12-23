@@ -20,6 +20,58 @@ export const tabs = (screen) =>
 const line = (t) => '<h2 class="line">' + esc(t) + "</h2>";
 const actions = (...controls) =>
   '<div class="library-actions">' + controls.join("") + "</div>";
+export function recentPlaythroughs(data) {
+  const recent = runs(data)
+    .filter(
+      ([id, run]) =>
+        id !== data.id &&
+        run.started &&
+        !data.adventures[run.adventureId]?.archived,
+    )
+    .slice(0, 2);
+  if (!recent.length) return "";
+  return (
+    line("Recently played") +
+    '<div class="recent-runs">' +
+    recent
+      .map(
+        ([id, run]) =>
+          '<article class="saved">' +
+          row(
+            "<div><h3>" +
+              esc(run.title) +
+              "</h3>" +
+              heroName(run) +
+              "<p>" +
+              runTitle(run) +
+              " · Page " +
+              run.pos[0].page +
+              "</p></div>",
+            run.completed
+              ? btn("journal:" + id, "View journal")
+              : btn("resume:" + id, "Resume"),
+          ) +
+          "</article>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function shelves(entries, card) {
+  const shelf = (items) =>
+    items.length
+      ? '<div class="shelf">' +
+        items.map(([id, entry]) => card(id, entry)).join("") +
+        "</div>"
+      : "";
+  const archived = shelf(entries.filter(([, entry]) => entry.archived));
+  return (
+    shelf(entries.filter(([, entry]) => !entry.archived)) +
+    (archived
+      ? "<details><summary>Archived</summary>" + archived + "</details>"
+      : "")
+  );
+}
 function runCard(id, r) {
   return (
     '<article class="saved">' +
@@ -50,7 +102,9 @@ function runCard(id, r) {
   );
 }
 export function runList(data, book) {
-  const all = runs(data, book);
+  const all = runs(data, book).filter(
+    ([, run]) => !data.adventures[run.adventureId]?.archived,
+  );
   let html = book
     ? actions(
         btn("tab:Adventures", "All adventures", "arrow-left"),
@@ -74,27 +128,34 @@ export function adventureList(data) {
   if (!books.length) return "<p>Add an adventure to begin.</p>";
   return (
     line("My adventures") +
-    '<div class="shelf">' +
-    books
-      .map(([id, a]) => {
-        const list = runs(data, id);
-        return (
-          '<article class="saved"><h3>' +
-          esc(a.title) +
-          "</h3><p>" +
-          list.filter(([, r]) => !r.completed).length +
-          " in progress · " +
-          list.filter(([, r]) => r.completed).length +
-          " completed</p>" +
-          actions(
-            btn("book:" + id, "Playthroughs", "library"),
-            btn("start:" + id, "New", "plus"),
-          ) +
-          "</article>"
-        );
-      })
-      .join("") +
-    "</div>"
+    shelves(books, (id, a) => {
+      const list = runs(data, id);
+      return (
+        '<article class="saved adventure-card"><div class="cover-frame">' +
+        icon("book-open") +
+        '<img hidden alt="" data-adventure-cover="' +
+        esc(id) +
+        '"></div><div><h3>' +
+        esc(a.title) +
+        "</h3><p>" +
+        list.filter(([, r]) => !r.completed).length +
+        " in progress · " +
+        list.filter(([, r]) => r.completed).length +
+        " completed</p>" +
+        (a.archived
+          ? actions(
+              btn("restoreBook:" + id, "Restore"),
+              btn("removeBook:" + id, "Delete permanently", "", "ghost"),
+            )
+          : actions(
+              btn("book:" + id, "Playthroughs", "library"),
+              btn("start:" + id, "New", "plus"),
+              btn("renameBook:" + id, "Rename"),
+              btn("archiveBook:" + id, "Archive", "", "ghost"),
+            )) +
+        "</div></article>"
+      );
+    })
   );
 }
 export function characterList(data) {
@@ -102,32 +163,32 @@ export function characterList(data) {
   return (
     row("<h2>Characters</h2>", btn("hero", "Add character", "plus")) +
     "<p>Each new playthrough starts with a copy. Editing a library character leaves existing runs untouched.</p>" +
-    '<div class="shelf">' +
-    all
-      .map(
-        ([id, c]) =>
-          '<article class="saved">' +
-          heroName(c) +
-          "<p>" +
-          c.hp +
-          " / " +
-          c.max +
-          " HP · AC " +
-          c.ac +
-          " · " +
-          c.items.length +
-          " items</p>" +
-          actions(
-            btn("hero:" + id, "Edit", "settings"),
-            btn("gear:" + id, "Inventory", "backpack"),
-            Object.keys(data.adventures).length
-              ? btn("start::" + id, "Play", "book-open")
-              : "",
-          ) +
-          "</article>",
-      )
-      .join("") +
-    "</div>"
+    shelves(
+      all,
+      (id, c) =>
+        '<article class="saved">' +
+        heroName(c) +
+        "<p>" +
+        c.hp +
+        " / " +
+        c.max +
+        " HP · AC " +
+        c.ac +
+        " · " +
+        c.items.length +
+        " items</p>" +
+        (c.archived
+          ? actions(btn("restoreHero:" + id, "Restore"))
+          : actions(
+              btn("hero:" + id, "Edit", "settings"),
+              btn("gear:" + id, "Inventory", "backpack"),
+              Object.values(data.adventures).some((a) => !a.archived)
+                ? btn("start::" + id, "Play", "book-open")
+                : "",
+              btn("archiveHero:" + id, "Archive", "", "ghost"),
+            )) +
+        "</article>",
+    )
   );
 }
 function select(name, label, options, selected) {
@@ -158,10 +219,12 @@ export function characterChoice(data, selected) {
     "Starting character",
     [
       ["", "New character"],
-      ...Object.entries(data.characters).map(([id, c]) => [
-        id,
-        (c.name || "Adventurer") + " · Level " + c.level,
-      ]),
+      ...Object.entries(data.characters)
+        .filter(([, c]) => !c.archived)
+        .map(([id, c]) => [
+          id,
+          (c.name || "Adventurer") + " · Level " + c.level,
+        ]),
     ],
     selected,
   );
@@ -171,7 +234,9 @@ export function startFields(data, book, character) {
     select(
       "book",
       "Adventure",
-      Object.entries(data.adventures).map(([id, a]) => [id, a.title]),
+      Object.entries(data.adventures)
+        .filter(([, a]) => !a.archived)
+        .map(([id, a]) => [id, a.title]),
       book,
     ) +
     characterChoice(data, character) +

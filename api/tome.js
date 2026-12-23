@@ -6,6 +6,8 @@ const routes = {
   login: "sign-in/email",
   register: "sign-up/email",
   logout: "sign-out",
+  forgotPassword: "request-password-reset",
+  resetPassword: "reset-password",
 };
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
@@ -16,21 +18,19 @@ export default async function handler(req, res) {
     !req.headers["content-type"]?.startsWith("application/json")
   )
     return res.status(403).json({});
-  const { op, email, password } = req.body;
+  const { op, email, password, token } = req.body;
   const auth = Object.hasOwn(routes, op);
   const cookie = (req.headers.cookie || "")
     .split("; ")
     .filter((c) => /^[\w.-]*session_token=/.test(c))
     .join("; ");
-  const body = auth
-    ? op === "logout"
-      ? {}
-      : {
-          email,
-          password,
-          ...(op === "register" ? { name: "Adventurer" } : {}),
-        }
-    : req.body;
+  let body = req.body;
+  if (op === "forgotPassword")
+    body = { email, redirectTo: origin + "/?reset=1" };
+  if (op === "resetPassword") body = { token, newPassword: password };
+  if (op === "logout") body = {};
+  if (op === "login") body = { email, password };
+  if (op === "register") body = { email, password, name: "Adventurer" };
   const response = await fetch(auth ? base + "/" + routes[op] : library, {
     method: "POST",
     headers: { "Content-Type": "application/json", origin, cookie },
@@ -38,6 +38,8 @@ export default async function handler(req, res) {
   });
   const data = await response.json().catch(() => ({}));
   if (auth) {
+    if (op === "forgotPassword" || op === "resetPassword")
+      return res.status(response.status).json({});
     const cookies = response.headers
       .getSetCookie()
       .filter((c) => /^[\w.-]*session_token=/.test(c))

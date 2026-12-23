@@ -71,12 +71,17 @@ try {
   assert.equal(data.books[data.id].notes.length, 0);
   assert.match(await p.innerText(".hero"), /Playthrough 2 · New route/);
   assert.equal(await p.locator(".hero").count(), 1);
+  assert.match(await p.innerText(".recent-runs"), /River[\s\S]*Page 8/);
   assert.doesNotMatch(
     await p.innerText("main"),
     /My adventures|Adventure tools/,
   );
   await p.screenshot({ path: "node_modules/library.png" });
   await click("tab:Adventures");
+  await p.waitForFunction(() => {
+    const cover = document.querySelector("[data-adventure-cover]");
+    return cover && !cover.hidden && cover.naturalWidth > 0;
+  });
   await click("book:sample");
   await click("finish:" + data.id);
   await p.selectOption("[name=action]", "copy");
@@ -99,6 +104,33 @@ try {
       screen,
     );
   }
+  await click("archiveHero:sample");
+  await click("tab:Adventures");
+  await click("renameBook:sample");
+  await p.fill("dialog [name=title]", "Langston renamed");
+  await submit();
+  await p.getByRole("heading", { name: "Langston renamed" }).waitFor();
+  await click("start:sample");
+  assert.equal(
+    await p.locator('dialog [name="character"] option[value="sample"]').count(),
+    0,
+  );
+  await click("cancel");
+  await click("archiveBook:sample");
+  await p.getByText("Archived", { exact: true }).click();
+  await click("restoreBook:sample");
+  await click("archiveBook:sample");
+  await p.getByText("Archived", { exact: true }).click();
+  await click("removeBook:sample");
+  assert.match(await p.innerText("dialog"), /2 linked playthroughs/);
+  await click("cancel");
+  await click("removeBook:sample");
+  await submit();
+  const remaining = await state();
+  assert.equal(Object.keys(remaining.books).length, 0);
+  assert.equal(Object.keys(remaining.adventures).length, 0);
+  assert.equal(remaining.characters.sample.archived, true);
+  assert.equal(Object.keys(remaining.characters).length, 3);
   assert.deepEqual(errors, []);
   console.log(
     "Migration, library inventory, independent replay, completion and resume passed",

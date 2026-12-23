@@ -62,9 +62,25 @@ export function runs(data, adventureId) {
         (y.lastPlayed || 0) - (x.lastPlayed || 0),
     );
 }
+export function renameAdventure(data, id, title) {
+  title = title.trim();
+  if (!title) throw Error("Enter an adventure title.");
+  data.adventures[id].title = title;
+  for (const [, run] of runs(data, id)) run.title = title;
+}
+export function deleteAdventure(data, id) {
+  if (!data.adventures[id]?.archived)
+    throw Error("Archive the adventure before deleting it.");
+  for (const [runId] of runs(data, id)) delete data.books[runId];
+  delete data.adventures[id];
+}
 export function newRun(data, adventureId, characterId, label = "") {
+  if (!data.adventures[adventureId] || data.adventures[adventureId].archived)
+    throw Error("Choose an active adventure.");
   const id = crypto.randomUUID();
   const character = data.characters[characterId];
+  if (characterId && (!character || character.archived))
+    throw Error("Choose an active character.");
   const number = runs(data, adventureId).length + 1;
   data.books[id] = {
     ...fresh(data.adventures[adventureId].title),
@@ -89,6 +105,7 @@ export function finish(data, id, action, name, items) {
     );
     if (!update) saved.name = name.trim();
     if (!saved.name) throw Error("Enter a character name");
+    if (update && data.characters[target].archived) saved.archived = true;
     data.characters[target] = saved;
   }
   run.completed = true;

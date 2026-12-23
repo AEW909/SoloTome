@@ -19,8 +19,10 @@ body {
 main {
   min-height: 100dvh;
   background:
-    linear-gradient(180deg, #0a181a24, #0a181a 98%) center top / 100% 850px no-repeat,
-    linear-gradient(90deg, #081719db, #0a181a26) center top / 100% 850px no-repeat,
+    linear-gradient(180deg, #0a181a24, #0a181a 98%) center top / 100% 850px
+      no-repeat,
+    linear-gradient(90deg, #081719db, #0a181a26) center top / 100% 850px
+      no-repeat,
     url("/lantern-pass.jpg") 92% top / max(100%, 1510px) auto no-repeat,
     #0a181a;
 }
@@ -176,6 +178,45 @@ a:focus-visible {
   border-radius: 10px;
   padding: 20px;
   overflow-wrap: anywhere;
+}
+.adventure-card {
+  display: grid;
+  grid-template-columns: clamp(64px, 12vw, 100px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.cover-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  border: 1px solid var(--line);
+  border-radius: 3px 6px 6px 3px;
+  overflow: hidden;
+  background: #102320;
+  color: var(--gold);
+}
+.cover-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.recent-runs {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 24px;
+}
+.recent-runs .row {
+  flex-wrap: wrap;
+}
+.recent-runs .hero-name {
+  margin-top: 7px;
+  font-size: 14px;
+}
+.recent-runs p {
+  margin-bottom: 0;
 }
 .saved .tag,
 .saved > .hero-name:first-child {

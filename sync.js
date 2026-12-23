@@ -44,8 +44,14 @@ function login(register = false) {
     (register ? "Create account" : "Sign in") +
     '</button><p role="alert"></p><button type="button" class="ghost">' +
     (register ? "Already registered? Sign in" : "Create an account") +
-    "</button></form></section>";
+    "</button>" +
+    (register
+      ? ""
+      : '<button type="button" class="ghost" id="forgot">Forgot password?</button>') +
+    "</form></section>";
   main.querySelector(".ghost").onclick = () => login(!register);
+  const forgot = main.querySelector("#forgot");
+  if (forgot) forgot.onclick = () => passwordRecovery();
   main.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
     const button = e.submitter;
@@ -63,8 +69,57 @@ function login(register = false) {
     }
   };
 }
+function passwordRecovery({ token, expired } = {}) {
+  main.innerHTML =
+    '<section class="wrap login"><form><div class="brand"><img src="/tome-mark.svg" width="40" height="40" alt="">Solo Tome</div><h2>' +
+    (token ? "Choose a new password" : "Reset password") +
+    "</h2>" +
+    (token
+      ? '<label>New password<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>'
+      : '<label>Email<input type="email" name="email" required autocomplete="email"></label>') +
+    '<button class="primary">' +
+    (token ? "Save new password" : "Send reset link") +
+    '</button><p role="status"></p><button type="button" class="ghost">Back to sign in</button></form></section>';
+  const form = main.querySelector("form");
+  const status = form.querySelector("p");
+  if (expired)
+    status.textContent =
+      "This reset link has expired or is invalid. Request a new one below.";
+  form.querySelector(".ghost").onclick = () => login();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const button = e.submitter;
+    const values = Object.fromEntries(new FormData(form));
+    button.disabled = true;
+    try {
+      if (token) {
+        await api("resetPassword", { token, password: values.password });
+        login();
+        main.querySelector("p").textContent =
+          "Password updated. Sign in with your new password.";
+      } else {
+        await api("forgotPassword", { email: values.email });
+        status.textContent =
+          "If an account exists for that address, you’ll receive a reset link.";
+        form.reset();
+      }
+    } catch {
+      status.textContent = token
+        ? "Could not reset the password. The link may have expired. Request a new one and try again."
+        : "Could not request a reset link. Please try again.";
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
 const stash = () => "tome-pending:" + cloud.user.id;
 export async function connect(start) {
+  const params = new URLSearchParams(location.search);
+  if (params.get("reset") === "1") {
+    const token = params.get("token");
+    history.replaceState(null, "", location.pathname);
+    return passwordRecovery({ token, expired: !token });
+  }
   try {
     const row = await api("read");
     cloud.user = row.user;
@@ -194,7 +249,13 @@ export async function logout() {
   await api("logout");
   location.reload();
 }
-export async function transfer(key, file, label) {
+export async function transfer(key, file, label, background = false) {
+  if (background && !file) {
+    const { url } = await api("download", { key });
+    const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
+    if (!response.ok) throw Error("Could not download " + label);
+    return response.blob();
+  }
   if (file && file.size > 100 * 1024 * 1024)
     throw Error("Select a PDF under 100 MB");
   const panel =

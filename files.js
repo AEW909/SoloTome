@@ -29,15 +29,23 @@ async function cache(key, value) {
     await store(key, await value.arrayBuffer());
   }
 }
-export async function file(key, value, label = "adventure") {
+const accountKey = (key) => (cloud ? cloud.user.id + ":" + key : key);
+export const coverCache = (key, value) =>
+  store(accountKey("cover:" + key), value);
+export async function file(
+  key,
+  value,
+  label = "adventure",
+  background = false,
+) {
   if (!key) return null;
   if (!cloud) return cache(key, value);
-  const local = cloud.user.id + ":" + key;
+  const local = accountKey(key);
   if (!value) {
     const hit = await cache(local);
     if (hit) return hit;
   }
-  const blob = await transfer(key, value, label);
+  const blob = await transfer(key, value, label, background);
   await cache(local, blob).catch(() => {});
   return blob;
 }

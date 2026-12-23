@@ -19,6 +19,7 @@ import {
   Maximize,
   Minimize,
   Undo2,
+  CircleHelp,
 } from "lucide";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
@@ -45,6 +46,7 @@ const icons = () =>
       Maximize,
       Minimize,
       Undo2,
+      CircleHelp,
     },
   });
 const esc = (s) =>

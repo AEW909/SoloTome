@@ -30,9 +30,19 @@ try {
       .first()
       .click();
   await p.waitForSelector(".hero");
+  await click("help");
+  await p.getByRole("dialog", { name: "Solo Tome guide" }).waitFor();
+  await p.getByText("Sync and install", { exact: true }).click();
+  await p.getByText("Share → Add to Home Screen", { exact: true }).waitFor();
+  await click("cancel");
   await p.screenshot({ path: "node_modules/preview.jpg" });
   await click("read");
   await click("readBlank");
+  await click("help");
+  await p.getByRole("dialog", { name: "Solo Tome guide" }).waitFor();
+  await p.keyboard.press("Escape");
+  await p.locator("dialog").waitFor({ state: "hidden" });
+  assert.equal(await p.locator('[data-act="goto"]').textContent(), "1 / 102");
   const ready = () => p.waitForSelector("#scroll:not([aria-busy]) #paper");
   const sizes = async () => {
     await ready();

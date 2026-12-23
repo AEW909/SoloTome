@@ -40,6 +40,7 @@ import { groups, fresh, skillAbility } from "./character.js";
 import { rest, recoveryFields } from "./rest.js";
 import { bindImporter, abilityInputs } from "./sheet-form.js";
 import { renderTray, rollCheck } from "./panels.js";
+import { openGuide } from "./guide.js";
 import { display, stopReader } from "./reader.js";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/inter/latin-400.css";
@@ -231,7 +232,9 @@ function home() {
   main.innerHTML =
     '<header><div class="brand">' +
     '<img src="/tome-mark.svg" width="36" height="36" alt="">' +
-    'Solo Tome</div></header><div class="wrap">' +
+    "Solo Tome</div>" +
+    btn("help", "", "circle-help", "ghost guide-button", "Solo Tome guide") +
+    '</header><div class="wrap">' +
     tabs(screen) +
     (screen === "Characters"
       ? characterList(data)
@@ -384,6 +387,7 @@ function renderShell(doc) {
     btn("in", "", "plus", "ghost", "Zoom in") +
     btn("bookmark", "", "bookmark", "ghost") +
     btn("full", "", "maximize", "ghost", "Expand reader") +
+    btn("help", "", "circle-help", "ghost guide-button", "Solo Tome guide") +
     '</nav></header><div class="page-stage"><div id="scroll"></div></div><footer>' +
     titles
       .map((t, i) =>
@@ -553,6 +557,7 @@ async function act(action) {
   if (a === "logout") return logout();
   if (a === "refresh") return refresh();
   if (a === "cancel") return modal.close();
+  if (a === "help") return openGuide();
   if (a === "tab") {
     screen = k;
     selectedBook = "";

@@ -1,0 +1,12 @@
+Adventures/
+private/
+**/*.[pP][dD][fF]
+**/*.pdf
+*.pdf
+*.log
+.env*
+backend/
+check.mjs
+test*.mjs
+node_modules/
+dist/

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+Adventures/
+*.[pP][dD][fF]
+.env*
+*.log
+
+.vercel/
+private/

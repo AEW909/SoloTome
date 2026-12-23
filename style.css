@@ -158,6 +158,26 @@ a:focus-visible {
 .hero-name span {
   color: var(--gold);
 }
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+.identity h2 .avatar {
+  width: 30px;
+  height: 30px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.artwork-preview {
+  display: block;
+  max-width: 110px;
+  max-height: 130px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
 .hero-name span {
   font-size: 14px;
   border-left: 1px solid var(--line);

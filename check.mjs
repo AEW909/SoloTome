@@ -32,6 +32,7 @@ try {
   await p.waitForSelector(".hero");
   await p.screenshot({ path: "node_modules/preview.jpg" });
   await click("read");
+  await click("readBlank");
   const ready = () => p.waitForSelector("#scroll:not([aria-busy]) #paper");
   const sizes = async () => {
     await ready();

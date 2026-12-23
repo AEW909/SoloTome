@@ -1,6 +1,7 @@
 import { $, main, icons, esc, btn, row, tag, toast } from "./ui.js";
 import { groups, skillAbility } from "./character.js";
 import { recoveryText } from "./rest.js";
+import { imageMarkup } from "./artwork.js";
 import { bindDice, diceMarkup, rollDice } from "./dice.js";
 function counter(k, t, n, max) {
   return row(
@@ -85,6 +86,7 @@ export function renderTray(t, b, docs, close) {
   if (t === "Character") {
     heading = row(
       '<div class="identity"><h2>' +
+        imageMarkup(b.avatar, "avatar") +
         esc(b.name || "Adventurer") +
         "</h2>" +
         '<div class="defences"><span>Level ' +

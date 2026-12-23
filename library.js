@@ -18,6 +18,7 @@ export function snapshot(run, items = run.items) {
     sheetKey,
   } = run;
   return structuredClone({
+    ...(run.avatar ? { avatar: run.avatar } : {}),
     name,
     level,
     ac,
@@ -81,7 +82,8 @@ export function newRun(data, adventureId, characterId, label = "") {
   const character = data.characters[characterId];
   if (characterId && (!character || character.archived))
     throw Error("Choose an active character.");
-  const number = runs(data, adventureId).length + 1;
+  const number =
+    Math.max(0, ...runs(data, adventureId).map(([, run]) => run.number)) + 1;
   data.books[id] = {
     ...fresh(data.adventures[adventureId].title),
     ...(character ? structuredClone(character) : {}),

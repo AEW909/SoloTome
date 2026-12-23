@@ -16,6 +16,7 @@ try {
   p.on("pageerror", (e) => console.log(e.message));
   await p.goto(server.resolvedUrls.local[0]);
   await p.click("[data-act=read]");
+  await p.click("[data-act=readBlank]");
   await p.click("[data-act=goto]");
   await p.fill("[name=p]", "8");
   await p.click("form .primary");

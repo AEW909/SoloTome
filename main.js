@@ -34,6 +34,7 @@ import {
   toast,
 } from "./ui.js";
 import { coverCache, file } from "./files.js";
+import { compactJpeg, imageMarkup, uploadedArtwork } from "./artwork.js";
 import { groups, fresh, skillAbility } from "./character.js";
 import { rest, recoveryFields } from "./rest.js";
 import { bindImporter, abilityInputs } from "./sheet-form.js";
@@ -115,18 +116,21 @@ const pdf = async (f) => getDocument({ data: await f.arrayBuffer() }).promise;
 async function renderCover(doc, width) {
   const page = await doc.getPage(1);
   const canvas = document.createElement("canvas");
+  const base = page.getViewport({ scale: 1 });
   const viewport = page.getViewport({
-    scale: width / page.getViewport({ scale: 1 }).width,
+    scale: Math.min(width / base.width, (width * 1.6) / base.height),
   });
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
+  canvas.width = Math.max(1, viewport.width);
+  canvas.height = Math.max(1, viewport.height);
   await page.render({
     canvas,
     canvasContext: canvas.getContext("2d"),
     viewport,
   }).promise;
   page.cleanup();
-  return canvas.toDataURL("image/jpeg", 0.84);
+  return width <= 240
+    ? compactJpeg(canvas)
+    : canvas.toDataURL("image/jpeg", 0.84);
 }
 async function showAdventureCovers() {
   for (const image of main.querySelectorAll("img[data-adventure-cover]")) {
@@ -176,7 +180,10 @@ async function load(id) {
   const doc = await pdf(f),
     sheet = await file(s.sheetKey, undefined, "character sheet");
   const heroCover = await renderCover(doc, 620);
-  if (!(await coverCache(s.adventureId).catch(() => undefined)))
+  if (
+    !data.adventures[s.adventureId].thumbnail &&
+    !(await coverCache(s.adventureId).catch(() => undefined))
+  )
     await coverCache(s.adventureId, await renderCover(doc, 240)).catch(
       () => {},
     );
@@ -191,7 +198,7 @@ async function load(id) {
 }
 async function selectActiveRun() {
   const next = runs(data).find(
-    ([, run]) => !data.adventures[run.adventureId]?.archived,
+    ([, run]) => !run.completed && !data.adventures[run.adventureId]?.archived,
   );
   if (next?.[0] === data.id && docs[0]) {
     save();
@@ -234,9 +241,12 @@ function home() {
         : screen === "Adventures"
           ? adventureList(data)
           : docs[0]
-            ? '<section class="hero"><img class="book" alt="Book cover" src="' +
-              cover +
-              '"><div>' +
+            ? '<section class="hero">' +
+              (imageMarkup(
+                data.adventures[b.adventureId]?.customCover,
+                "book",
+              ) || '<img class="book" alt="Book cover" src="' + cover + '">') +
+              "<div>" +
               tag(
                 b.completed
                   ? "Completed"
@@ -270,16 +280,36 @@ function home() {
                   )) +
               "</div></section>" +
               recentPlaythroughs(data)
-            : '<section class="hero"><div>' +
-              tag("Your private library") +
-              "<h1>Begin your story</h1><p>Add your adventure PDF and an optional character sheet.<br>Sign in on any device to pick up where you left off.</p>" +
-              btn("new", "Import PDF", "book-open", "primary") +
-              "</div></section>") +
+            : homeWithoutRun()) +
     (cloud ? accountBar() : tag("Local preview · Saved on this device")) +
     '<p class="dedication">Made with love for Sarah Wilkinson, using AI without stealing anyone’s work!</p>' +
     "</div>";
   icons();
-  if (screen === "Adventures") showAdventureCovers();
+  if (screen === "Adventures" || screen === "Playthroughs")
+    showAdventureCovers();
+}
+function homeWithoutRun() {
+  const adventures = Object.values(data.adventures);
+  const active = adventures.some((book) => !book.archived);
+  if (!adventures.length)
+    return (
+      '<section class="hero"><div><h1>Begin your story</h1>' +
+      btn("new", "Import PDF", "book-open", "primary") +
+      "</div></section>"
+    );
+  return (
+    '<section class="hero"><div><h1>No active playthrough</h1>' +
+    (active
+      ? btn("start", "New playthrough", "plus", "primary")
+      : btn(
+          "tab:Adventures",
+          "View archived adventures",
+          "library",
+          "primary",
+        )) +
+    "</div></section>" +
+    recentPlaythroughs(data, 3)
+  );
 }
 const pos = () => b.pos[side];
 async function show(
@@ -370,7 +400,18 @@ function renderShell(doc) {
     "</footer></div>";
   icons();
 }
-function setup(target = b, templateId = "", attached = docs[1]) {
+function artworkField(key, label, current, resetLabel) {
+  return (
+    imageMarkup(current, "artwork-preview") +
+    field(key, label, "", "file", 'accept="image/jpeg,image/png,image/webp"') +
+    (current && resetLabel
+      ? '<label><input type="checkbox" name="clearArtwork"> ' +
+        resetLabel +
+        "</label>"
+      : "")
+  );
+}
+function setup(target = b, templateId = "", attached = docs[1], start = false) {
   form(
     templateId ? "Library character" : "Playthrough character",
     field(
@@ -384,12 +425,12 @@ function setup(target = b, templateId = "", attached = docs[1]) {
         ? '<button type="button" id="scan">Read attached sheet</button>'
         : "") +
       '<p id="import-status" role="status">Choose a D&amp;D Beyond export to fill these fields, or enter your stats manually.</p>' +
-      field(
-        "name",
-        "Character name",
-        target.name,
-        "text",
-        templateId ? "required" : "",
+      field("name", "Character name", target.name, "text", "required") +
+      artworkField(
+        "avatar",
+        "Character avatar (optional)",
+        target.avatar,
+        "Remove avatar",
       ) +
       row(
         num("level", "Level", target.level),
@@ -429,7 +470,12 @@ function setup(target = b, templateId = "", attached = docs[1]) {
         )
         .join(""),
     async (d) => {
+      const name = d.name.trim();
+      if (!name) throw Error("Enter a character name.");
       if (+d.hp > +d.max) throw Error("HP exceeds maximum");
+      const avatar = d.avatar.size
+        ? await uploadedArtwork(d.avatar, true)
+        : target.avatar;
       if (d.sheet.size) {
         const doc = await pdf(d.sheet);
         const key = crypto.randomUUID();
@@ -442,7 +488,9 @@ function setup(target = b, templateId = "", attached = docs[1]) {
           target.pos[1] = { page: 1, z: 1 };
         }
       }
-      target.name = d.name;
+      target.name = name;
+      if (d.clearArtwork && !d.avatar.size) delete target.avatar;
+      else if (avatar) target.avatar = avatar;
       for (const k of ["level", "ac", "init", "hp", "max", "temp"])
         target[k] = +d[k];
       target.scores = {};
@@ -466,6 +514,7 @@ function setup(target = b, templateId = "", attached = docs[1]) {
         );
       }
       if (side) await show();
+      if (start) return () => act("read");
     },
   );
   if (templateId && attached)
@@ -507,19 +556,25 @@ async function act(action) {
     selectedBook = k;
     return home();
   }
-  if (a === "renameBook")
+  if (a === "renameBook") {
+    const book = data.adventures[k];
     return form(
-      "Rename adventure",
-      field(
-        "title",
-        "Adventure title",
-        data.adventures[k].title,
-        "text",
-        "required",
-      ),
-      (d) => renameAdventure(data, k, d.title),
-      "Rename",
+      "Edit adventure",
+      field("title", "Adventure title", book.title, "text", "required") +
+        artworkField(
+          "cover",
+          "Replace cover (optional)",
+          book.customCover || book.thumbnail,
+          book.customCover ? "Use the PDF front cover" : "",
+        ),
+      async (d) => {
+        const next = d.cover.size ? await uploadedArtwork(d.cover) : undefined;
+        renameAdventure(data, k, d.title);
+        if (next) book.customCover = next;
+        else if (d.clearArtwork) delete book.customCover;
+      },
     );
+  }
   if (a === "archiveBook" || a === "restoreBook") {
     data.adventures[k].archived = a === "archiveBook";
     return selectActiveRun();
@@ -549,11 +604,34 @@ async function act(action) {
     );
   }
   if (a === "journal") return journal(data.books[k]);
-  if (a === "finish") return complete(data, k, form);
+  if (a === "removeRun") {
+    const run = data.books[k];
+    return form(
+      "Delete playthrough?",
+      "<p>Delete <strong>" +
+        esc(run.title) +
+        " · " +
+        runTitle(run) +
+        "</strong>? This permanently removes its progress, journal, inventory and character copy. The adventure and reusable characters are kept.</p>",
+      async () => {
+        delete data.books[k];
+        if (data.id === k) await selectActiveRun();
+      },
+      "Delete permanently",
+    );
+  }
+  if (a === "setupBlank") {
+    modal.close();
+    return setup(b, "", docs[1], true);
+  }
+  if (a === "readBlank") {
+    modal.close();
+    return act("read:continue");
+  }
+  if (a === "finish") return complete(data, k, form, selectActiveRun);
   if (a === "reopen") {
     data.books[k].completed = false;
-    save();
-    return home();
+    return selectActiveRun();
   }
   if (a === "resume") {
     await load(k);
@@ -577,7 +655,7 @@ async function act(action) {
         }
         screen = "Home";
         selectedBook = "";
-        return d.character ? () => act("read") : () => setup();
+        return () => act("read");
       },
       "Start playthrough",
     );
@@ -626,16 +704,21 @@ async function act(action) {
         if (d.sheet.size && d.character)
           throw Error("Choose a library character or attach a new PDF.");
         const sheetKey = crypto.randomUUID();
+        let thumbnail;
         for (const [key, f] of [
           [id, d.book],
           [sheetKey, d.sheet],
         ])
           if (f.size) {
             const doc = await pdf(f);
-            await doc.loadingTask.destroy();
+            try {
+              if (key === id) thumbnail = await renderCover(doc, 240);
+            } finally {
+              await doc.loadingTask.destroy();
+            }
             await file(key, f, key === id ? "adventure" : "character sheet");
           }
-        data.adventures[id] = { title: d.title };
+        data.adventures[id] = { title: d.title, thumbnail };
         const runId = newRun(data, id, d.character);
         if (d.sheet.size) data.books[runId].sheetKey = sheetKey;
         try {
@@ -652,6 +735,18 @@ async function act(action) {
     );
   if (a === "home") return home();
   if (a === "read") {
+    if (!b.name?.trim() && k !== "continue") {
+      modal.innerHTML =
+        row(
+          "<h2>Set up your adventurer?</h2>",
+          btn("cancel", "", "x", "ghost", "Close"),
+        ) +
+        "<p>This playthrough has a blank adventurer. Enter your character details or import a character PDF before you begin.</p>" +
+        btn("setupBlank", "Set up character", "", "primary") +
+        btn("readBlank", "Continue with blank adventurer", "", "ghost");
+      icons();
+      return modal.showModal();
+    }
     reading = true;
     b.started = true;
     b.lastPlayed = Date.now();
@@ -843,13 +938,7 @@ async function initialise(payload) {
     }
   }
   data = migrate(payload);
-  if (
-    data.books[data.id] &&
-    data.adventures[data.books[data.id].adventureId]?.archived
-  )
-    return selectActiveRun();
-  if (!data.books[data.id]) return home();
-  await load(data.id);
+  await selectActiveRun();
 }
 if (cloud) connect(initialise);
 else

@@ -61,6 +61,7 @@ try {
   });
   await p.click("form .primary");
   await click("read");
+  await click("readBlank");
   console.log(
     "Intermediate upload progress",
     await p.evaluate(() => window.sawProgress),

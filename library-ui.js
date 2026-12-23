@@ -1,9 +1,10 @@
 import { btn, esc, tag, field, icon, row, modal, icons } from "./ui.js";
 import { runs, finish } from "./library.js";
+import { imageMarkup } from "./artwork.js";
 
 export const heroName = (r) =>
   '<div class="hero-name">' +
-  icon("user-round") +
+  (imageMarkup(r.avatar, "avatar") || icon("user-round")) +
   "<strong>" +
   esc(r.name || "Adventurer") +
   "</strong><span>Level " +
@@ -20,15 +21,15 @@ export const tabs = (screen) =>
 const line = (t) => '<h2 class="line">' + esc(t) + "</h2>";
 const actions = (...controls) =>
   '<div class="library-actions">' + controls.join("") + "</div>";
-export function recentPlaythroughs(data) {
+export function recentPlaythroughs(data, limit = 2) {
   const recent = runs(data)
     .filter(
       ([id, run]) =>
         id !== data.id &&
-        run.started &&
+        (run.started || run.completed) &&
         !data.adventures[run.adventureId]?.archived,
     )
-    .slice(0, 2);
+    .slice(0, limit);
   if (!recent.length) return "";
   return (
     line("Recently played") +
@@ -72,9 +73,25 @@ function shelves(entries, card) {
       : "")
   );
 }
-function runCard(id, r) {
+function coverFrame(id, adventure) {
   return (
-    '<article class="saved">' +
+    '<div class="cover-frame">' +
+    (imageMarkup(
+      adventure?.customCover || adventure?.thumbnail,
+      "custom-cover",
+    ) ||
+      icon("book-open") +
+        '<img hidden alt="" data-adventure-cover="' +
+        esc(id) +
+        '">') +
+    "</div>"
+  );
+}
+function runCard(id, r, data) {
+  return (
+    '<article class="saved adventure-card">' +
+    coverFrame(r.adventureId, data.adventures[r.adventureId]) +
+    "<div>" +
     tag(runTitle(r)) +
     "<h3>" +
     esc(r.title) +
@@ -93,12 +110,14 @@ function runCard(id, r) {
       ? actions(
           btn("journal:" + id, "View journal", "notebook-pen"),
           btn("reopen:" + id, "Reopen"),
+          btn("removeRun:" + id, "Delete", "", "ghost"),
         )
       : actions(
           btn("resume:" + id, r.started ? "Continue" : "Begin", "book-open"),
           btn("finish:" + id, "Complete"),
+          btn("removeRun:" + id, "Delete", "", "ghost"),
         )) +
-    "</article>"
+    "</div></article>"
   );
 }
 export function runList(data, book) {
@@ -111,14 +130,14 @@ export function runList(data, book) {
         btn("start:" + book, "New playthrough", "plus", "primary"),
       ) + line(data.adventures[book].title)
     : row("<h2>Playthroughs</h2>", btn("start", "New playthrough", "plus"));
-  if (!all.length) return html + "<p>Add an adventure to begin.</p>";
+  if (!all.length) return html + "<p>No playthroughs yet.</p>";
   for (const done of [false, true]) {
     const matches = all.filter(([, r]) => !!r.completed === done);
     if (matches.length)
       html +=
         tag(done ? "Completed" : "In progress") +
         '<div class="shelf">' +
-        matches.map(([id, r]) => runCard(id, r)).join("") +
+        matches.map(([id, r]) => runCard(id, r, data)).join("") +
         "</div>";
   }
   return html;
@@ -131,11 +150,9 @@ export function adventureList(data) {
     shelves(books, (id, a) => {
       const list = runs(data, id);
       return (
-        '<article class="saved adventure-card"><div class="cover-frame">' +
-        icon("book-open") +
-        '<img hidden alt="" data-adventure-cover="' +
-        esc(id) +
-        '"></div><div><h3>' +
+        '<article class="saved adventure-card">' +
+        coverFrame(id, a) +
+        "<div><h3>" +
         esc(a.title) +
         "</h3><p>" +
         list.filter(([, r]) => !r.completed).length +
@@ -150,7 +167,7 @@ export function adventureList(data) {
           : actions(
               btn("book:" + id, "Playthroughs", "library"),
               btn("start:" + id, "New", "plus"),
-              btn("renameBook:" + id, "Rename"),
+              btn("renameBook:" + id, "Edit"),
               btn("archiveBook:" + id, "Archive", "", "ghost"),
             )) +
         "</div></article>"
@@ -266,7 +283,7 @@ export function journal(run) {
   icons();
   modal.showModal();
 }
-export function complete(data, id, form) {
+export function complete(data, id, form, onComplete) {
   const r = data.books[id],
     source = data.characters[r.characterId];
   form(
@@ -316,14 +333,16 @@ export function complete(data, id, form) {
         )
         .join("") +
       "</div></div>",
-    (d) =>
+    async (d) => {
       finish(
         data,
         id,
         d.action,
         d.copyName,
         d.carry ? r.items.filter((_, i) => d["item" + i]) : undefined,
-      ),
+      );
+      await onComplete();
+    },
     "Complete playthrough",
   );
   const f = modal.querySelector("form");

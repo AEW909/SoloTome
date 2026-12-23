@@ -12,6 +12,22 @@ function counter(k, t, n, max) {
       "</nav>",
   );
 }
+function pinned(it, i) {
+  if (!it.pin) return "";
+  if (!it.max || it.qty !== "") return itemView(it, i);
+  return (
+    '<article class="pinned">' +
+    counter("c" + i, it.name, it.count, it.max) +
+    row(
+      "<small>" + esc(recoveryText(it)) + "</small>",
+      "<nav>" +
+        btn("item:" + i, "Edit", "", "ghost") +
+        btn("refill:" + i, "Refill", "", "ghost") +
+        "</nav>",
+    ) +
+    "</article>"
+  );
+}
 function itemView(it, i) {
   return (
     "<article>" +
@@ -68,26 +84,33 @@ export function renderTray(t, b, docs, close) {
     main.append(shade, el);
   }
   let content = "";
+  const dismiss = btn("close", "", "x", "ghost", "Close panel");
+  let heading = row("<h2>" + t + "</h2>", dismiss);
   if (t === "Character") {
+    heading = row(
+      '<div class="identity"><h2>' +
+        esc(b.name || "Adventurer") +
+        "</h2>" +
+        '<div class="defences"><span>Level ' +
+        b.level +
+        "</span><span>AC <strong>" +
+        b.ac +
+        "</strong></span><span>Init <strong>" +
+        signed(b.init) +
+        "</strong></span></div></div>",
+      btn("rest", "", "flame-kindling", "camp", "Take a rest"),
+      btn("setup", "", "settings", "ghost", "Edit character"),
+      dismiss,
+    );
     content =
-      row(
-        esc(b.name || "Adventurer") + " · L" + b.level,
-        btn("setup", "Edit", "settings"),
-      ) +
-      '<div class="defences"><div>Armour class<strong>' +
-      b.ac +
-      "</strong></div><div>Initiative<strong>" +
-      signed(b.init) +
-      "</strong></div></div>" +
       counter("hp", "Hit points", b.hp, b.max) +
       counter("temp", "Temporary HP", b.temp) +
       counter("insp", "Inspiration", b.insp) +
-      '<div class="rests">' +
-      btn("rest:short", "Short rest") +
-      btn("rest:long", "Long rest") +
-      "</div>" +
       (b.slots.some((s) => s.max)
-        ? tag("Spell slots") +
+        ? row(
+            tag("Spell slots"),
+            btn("restore", "Restore slots", "", "ghost"),
+          ) +
           b.slots
             .map((s, i) =>
               !s.max
@@ -102,12 +125,8 @@ export function renderTray(t, b, docs, close) {
                     s.count + "/" + s.max,
                   ),
             )
-            .join("") +
-          btn("restore", "Restore slots")
+            .join("")
         : "") +
-      tag("Pinned resources") +
-      b.items.map((it, i) => (it.pin ? itemView(it, i) : "")).join("") +
-      btn("item", "Add resource", "plus") +
       groups
         .map(
           (g, i) =>
@@ -139,7 +158,10 @@ export function renderTray(t, b, docs, close) {
               .join("") +
             "</div></details>",
         )
-        .join("");
+        .join("") +
+      (b.items.some((it) => it.pin) ? tag("Pinned resources") : "") +
+      b.items.map(pinned).join("") +
+      btn("item", "Add resource", "plus");
   } else if (t === "Inventory")
     content =
       btn("item", "Add item", "plus", "primary") +
@@ -172,7 +194,7 @@ export function renderTray(t, b, docs, close) {
       num("bonus", "Modifier", 0, -99) +
       '<select id="mode"><option>Normal</option><option>Advantage</option><option>Disadvantage</option></select><div id="result"></div>';
   el.innerHTML =
-    row("<h2>" + t + "</h2>", btn("close", "", "x", "ghost")) +
+    heading +
     '<div class="tray-body">' +
     content +
     "</div>" +

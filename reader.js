@@ -110,6 +110,25 @@ function gestures(sc, turn, swap) {
     };
   };
   sc.ontouchcancel = () => (start = null);
+  // At a page boundary Safari can pass the drag to the browser chrome.
+  // Claim only outward vertical drags, leaving pans and pinch zoom native.
+  sc.ontouchmove = (e) => {
+    if (
+      !start ||
+      !e.cancelable ||
+      e.touches.length !== 1 ||
+      sc.scrollWidth > sc.clientWidth + 1 ||
+      window.visualViewport?.scale > 1
+    )
+      return;
+    const dx = e.touches[0].clientX - start.x;
+    const dy = e.touches[0].clientY - start.y;
+    if (
+      Math.abs(dy) > Math.abs(dx) &&
+      ((dy < 0 && start.atEnd) || (dy > 0 && start.atTop))
+    )
+      e.preventDefault();
+  };
   sc.ontouchend = (e) => {
     if (!start) return;
     const { x, y, atTop, atEnd } = start;
@@ -176,7 +195,7 @@ export async function display({
   const seq = ++generation;
   clearTimeout(warmTimer);
   sc.onscroll = null;
-  sc.ontouchstart = sc.ontouchend = null;
+  sc.ontouchstart = sc.ontouchmove = sc.ontouchend = null;
   const previous = sc.querySelector("#paper");
   const key = previous?.dataset.cacheKey;
   if (pages.has(key)) {
@@ -229,7 +248,11 @@ export async function display({
   }
 }
 export function watchSize(redraw) {
+  let width = window.innerWidth;
   window.addEventListener("resize", () => {
+    // A height-only toolbar resize must not interrupt the page animation.
+    if (width === window.innerWidth) return;
+    width = window.innerWidth;
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(redraw, 180);
   });

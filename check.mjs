@@ -50,6 +50,7 @@ try {
   await click("item");
   await p.fill("[name=name]", "Ki");
   await p.fill("[name=max]", "5");
+  await p.selectOption("[name=recovery]", "short");
   await p.click("form .primary");
   await click("dec:c0");
   await click("setup");
@@ -70,6 +71,17 @@ try {
     await p.locator("aside").innerText(),
     /9\/10[\s\S]*3\/4[\s\S]*4\/5/,
   );
+  assert.equal(await p.innerText("aside h2"), "Aldric");
+  await p.locator("aside").screenshot({ path: "node_modules/tray.png" });
+  await click("rest");
+  await p.getByText("Ki", { exact: true }).last().waitFor();
+  await p.click("dialog form .primary");
+  assert.match(await p.innerText("aside"), /9\/10[\s\S]*3\/4[\s\S]*5\/5/);
+  await click("rest");
+  await p.check("dialog [value=long]");
+  await p.uncheck("dialog [name=restore0]");
+  await p.click("dialog form .primary");
+  assert.match(await p.innerText("aside"), /9\/10[\s\S]*4\/4/);
   for (const name of ["Abilities", "Saving throws", "Skills"]) {
     await p.locator("aside").getByText(name, { exact: true }).click();
     assert.equal(await p.locator("aside details[open]").count(), 1);
@@ -109,8 +121,22 @@ try {
   await swipe(0, -150);
   await p.getByText("1 / 102", { exact: true }).waitFor();
   await p.locator("#scroll").evaluate((sc) => (sc.scrollTop = sc.scrollHeight));
+  const header = await p.locator(".reader header").boundingBox();
+  assert(
+    await p.locator("#scroll").evaluate((sc) => {
+      let claimed = false;
+      sc.ontouchstart({ touches: [{ clientX: 200, clientY: 300 }] });
+      sc.ontouchmove({
+        cancelable: true,
+        touches: [{ clientX: 200, clientY: 270 }],
+        preventDefault: () => (claimed = true),
+      });
+      return claimed;
+    }),
+  );
   await swipe(0, -150);
   await p.getByText("2 / 102", { exact: true }).waitFor();
+  assert.deepEqual(await p.locator(".reader header").boundingBox(), header);
   await p.waitForSelector(".departing canvas");
   await p.waitForSelector(".departing", { state: "detached" });
   await swipe(0, 150);

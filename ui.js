@@ -13,6 +13,7 @@ import {
   Dices,
   X,
   Settings,
+  FlameKindling,
   ScrollText,
   Library,
   Maximize,
@@ -37,6 +38,7 @@ const icons = () =>
       Dices,
       X,
       Settings,
+      FlameKindling,
       ScrollText,
       Library,
       Maximize,
@@ -57,6 +59,7 @@ const btn = (a, t = "", i = "", cl = "", tip = "") =>
   cl +
   '" title="' +
   esc(tip || t || a) +
+  (tip && !t ? '" aria-label="' + esc(tip) : "") +
   '">' +
   (i ? icon(i) : "") +
   t +

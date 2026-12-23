@@ -586,7 +586,7 @@ async function act(action) {
   if (a === "tray") return tray(titles[k]);
   if (a === "close") return tray("");
   if (a === "setup") return setup();
-  if (a === "rest") return rest(b, k === "long", form);
+  if (a === "rest") return rest(b, form);
   if (a === "refill") b.items[k].count = b.items[k].max;
   if (a === "switch") {
     if (!docs[1]) return setup();

@@ -315,6 +315,18 @@ footer {
 footer {
   border-top: 1px solid var(--line);
 }
+.reader.expanded header,
+.reader:not(.expanded) [data-act="collapse"] {
+  display: none;
+}
+.reader.expanded footer button {
+  padding-inline: clamp(4px, 1.5vw, 14px);
+}
+.reader [data-act="collapse"] {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--gold);
+}
 .page-stage {
   min-height: 0;
   flex: 1;

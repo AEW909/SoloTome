@@ -17,6 +17,7 @@ import {
   ScrollText,
   Library,
   Maximize,
+  Minimize,
   Undo2,
 } from "lucide";
 const $ = (s) => document.querySelector(s),
@@ -42,6 +43,7 @@ const icons = () =>
       ScrollText,
       Library,
       Maximize,
+      Minimize,
       Undo2,
     },
   });

@@ -12,6 +12,10 @@ const browser = await (process.env.WEBKIT_PATH ? webkit : chromium).launch({
 try {
   const p = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   p.setDefaultTimeout(25000);
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, "platform", { value: "MacIntel" });
+    Object.defineProperty(navigator, "maxTouchPoints", { value: 5 });
+  });
   p.on("pageerror", (e) => console.log(e.message));
   p.on("console", (m) => {
     if (m.type() === "error") console.log(m.text());
@@ -179,8 +183,18 @@ try {
   assert.deepEqual(await p.locator(".reader header").boundingBox(), header);
   await p.waitForSelector(".departing canvas");
   await p.waitForSelector(".departing", { state: "detached" });
+  await click("full");
+  assert(await p.isHidden(".reader header"));
+  assert(await p.evaluate(() => !document.fullscreenElement));
+  await p.locator("#scroll").evaluate((sc) => (sc.scrollTop = 120));
+  await swipe(0, 100);
+  assert.equal(await p.textContent('[data-act="goto"]'), "2 / 102");
+  await p.locator("#scroll").evaluate((sc) => (sc.scrollTop = 0));
   await swipe(0, 150);
-  await p.getByText("1 / 102", { exact: true }).waitFor();
+  await p.getByText("1 / 102", { exact: true }).waitFor({ state: "attached" });
+  assert(await p.isHidden(".reader header"));
+  await click("collapse");
+  assert(await p.isVisible(".reader header"));
   await swipe(160, 0);
   await p.getByText("12 / 102").waitFor();
   await click("back");

@@ -319,7 +319,7 @@ function renderShell(doc) {
     btn("out", "", "minus", "ghost") +
     btn("in", "", "plus", "ghost") +
     btn("bookmark", "", "bookmark", "ghost") +
-    btn("full", "", "maximize", "ghost") +
+    btn("full", "", "maximize", "ghost", "Expand reader") +
     '</nav></header><div class="page-stage"><div id="scroll"></div></div><footer>' +
     titles
       .map((t, i) =>
@@ -331,6 +331,7 @@ function renderShell(doc) {
         ),
       )
       .join("") +
+    btn("collapse", "", "minimize", "ghost", "Show reader toolbar") +
     "</footer></div>";
   icons();
 }
@@ -598,10 +599,22 @@ async function act(action) {
       direction: Number(k) || (side ? 1 : -1),
     });
   }
-  if (a === "full")
-    return document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen();
+  if (a === "collapse") {
+    $(".reader").classList.remove("expanded");
+    return $('[data-act="full"]').focus({ preventScroll: true });
+  }
+  if (a === "full") {
+    if (document.fullscreenElement) return document.exitFullscreen();
+    // iPadOS can report a desktop Mac. Native fullscreen reserves a
+    // downward swipe for dismissal even inside a scrolling PDF.
+    const appleTouch =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!appleTouch && document.fullscreenEnabled)
+      return document.documentElement.requestFullscreen();
+    $(".reader").classList.add("expanded");
+    return $('[data-act="collapse"]').focus({ preventScroll: true });
+  }
   if (a === "prev" || a === "next") {
     const page = pos().page + (a === "prev" ? -1 : 1);
     if (page >= 1 && page <= docs[side].numPages)
@@ -741,7 +754,9 @@ document.onclick = (e) => {
   if (button) act(button.dataset.act).catch((err) => toast(err.message));
 };
 document.onkeydown = (e) => {
-  if (e.key === "Escape" && !modal.open) tray("");
+  if (e.key !== "Escape" || modal.open) return;
+  if (panel) tray("");
+  else if ($(".reader.expanded")) act("collapse");
 };
 main.innerHTML =
   '<div class="brand" style="height:100dvh;justify-content:center">' +

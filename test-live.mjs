@@ -63,6 +63,8 @@ try {
   await p.click("form .primary");
   await click("read");
   await click("readBlank");
+  await p.getByRole("dialog", { name: "Reader tour" })
+    .getByRole("button", { name: "Skip" }).click();
   console.log(
     "Intermediate upload progress",
     await p.evaluate(() => window.sawProgress),
@@ -84,6 +86,8 @@ try {
   await enter(w, false);
   await p.locator(".hero-name").getByText("Level 4").waitFor();
   await click("read");
+  await p.getByRole("dialog", { name: "Reader tour" })
+    .getByRole("button", { name: "Skip" }).click();
   console.log(
     "Intermediate download progress",
     await p.evaluate(() => window.sawProgress),

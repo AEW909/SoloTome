@@ -65,6 +65,9 @@ try {
   await p.fill("[name=label]", "New route");
   await submit();
   await p.waitForSelector(".reader");
+  const tour = p.getByRole("dialog", { name: "Reader tour" });
+  await tour.getByRole("checkbox", { name: "Don’t show this again" }).check();
+  await tour.getByRole("button", { name: "Skip" }).click();
   await click("tray:0");
   await click("dec:hp");
   await click("close");

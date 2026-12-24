@@ -41,7 +41,7 @@ import { groups, fresh, skillAbility } from "./character.js";
 import { rest, recoveryFields } from "./rest.js";
 import { bindImporter, abilityInputs } from "./sheet-form.js";
 import { renderTray, rollCheck } from "./panels.js";
-import { openGuide } from "./guide.js";
+import { openGuide, openReaderTour } from "./guide.js";
 import { display, stopReader } from "./reader.js";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/inter/latin-400.css";
@@ -534,7 +534,12 @@ async function act(action) {
   if (a === "logout") return logout();
   if (a === "refresh") return refresh();
   if (a === "cancel") return modal.close();
-  if (a === "help") return openGuide();
+  if (a === "help")
+    return openGuide(
+      reading
+        ? () => openReaderTour(cloud?.user?.id || "local", true)
+        : undefined,
+    );
   if (a === "tab") {
     screen = k;
     selectedBook = "";
@@ -751,6 +756,7 @@ async function act(action) {
     b.started = true;
     b.lastPlayed = Date.now();
     show();
+    openReaderTour(cloud?.user?.id || "local");
     return;
   }
   if (a === "tray") return tray(titles[k]);

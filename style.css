@@ -711,6 +711,22 @@ dialog {
 .guide p {
   margin: 0 0 12px;
 }
+.guide-tour {
+  margin-top: 12px;
+}
+dialog.reader-tour::backdrop {
+  background: #02080a70;
+}
+#tour-progress {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.reader button.tour-highlight {
+  color: #fff8e9;
+  background: #284b3c;
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
 #toast {
   z-index: 6;
 }

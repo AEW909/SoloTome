@@ -36,8 +36,40 @@ try {
   await p.getByText("Share → Add to Home Screen", { exact: true }).waitFor();
   await click("cancel");
   await p.screenshot({ path: "node_modules/preview.jpg" });
+  await p.setViewportSize({ width: 375, height: 812 });
   await click("read");
   await click("readBlank");
+  const tour = p.getByRole("dialog", { name: "Reader tour" });
+  await tour.getByRole("heading", { name: "Move through the adventure" }).waitFor();
+  assert(await p.locator('[data-act="back"]').evaluate(
+    (button) => button.classList.contains("tour-highlight"),
+  ));
+  await tour.getByRole("button", { name: "Next" }).click();
+  await tour.getByRole("heading", { name: "Adjust your view" }).waitFor();
+  await tour.getByRole("button", { name: "Back" }).click();
+  await tour.getByText("Step 1 of 4").waitFor();
+  await tour.getByRole("button", { name: "Skip" }).click();
+  await tour.waitFor({ state: "hidden" });
+  await p.waitForSelector(".tour-highlight", { state: "detached" });
+  await click("home");
+  await click("read");
+  await click("readBlank");
+  await click("help");
+  await p.getByRole("dialog", { name: "Solo Tome guide" }).waitFor();
+  await p.getByRole("button", { name: "Replay reader tour" }).click();
+  await tour.getByRole("checkbox", { name: "Don’t show this again" }).check();
+  await tour.getByRole("button", { name: "Skip" }).click();
+  await p.waitForSelector(".tour-highlight", { state: "detached" });
+  await p.setViewportSize({ width: 1200, height: 800 });
+  await p.reload();
+  await click("read");
+  await click("readBlank");
+  await click("help");
+  await p.getByRole("button", { name: "Replay reader tour" }).click();
+  for (let step = 1; step < 4; step++)
+    await tour.getByRole("button", { name: "Next" }).click();
+  await tour.getByRole("heading", { name: "Save a place to return to" }).waitFor();
+  await tour.getByRole("button", { name: "Done" }).click();
   await click("help");
   await p.getByRole("dialog", { name: "Solo Tome guide" }).waitFor();
   await p.keyboard.press("Escape");

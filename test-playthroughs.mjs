@@ -207,6 +207,10 @@ try {
   await p.getByText("Archived", { exact: true }).click();
   await click("restoreBook:sample");
   await click("archiveBook:sample");
+  await click("tab:Home");
+  await p.getByRole("button", { name: "Import PDF" }).waitFor();
+  assert.equal(await p.locator(".adventure-card").count(), 0);
+  await p.getByRole("button", { name: "View archived adventures" }).click();
   await p.getByText("Archived", { exact: true }).click();
   await click("removeBook:sample");
   assert.match(await p.innerText("dialog"), /2 linked playthroughs/);
@@ -218,7 +222,13 @@ try {
   assert.equal(Object.keys(remaining.adventures).length, 0);
   assert.equal(remaining.characters.sample.archived, true);
   assert.equal(Object.keys(remaining.characters).length, 3);
-  await click("new");
+  await click("tab:Home");
+  await p.getByRole("heading", { name: "Begin your story" }).waitFor();
+  assert.equal(
+    await p.getByRole("button", { name: "View archived adventures" }).count(),
+    0,
+  );
+  await p.getByRole("button", { name: "Import PDF" }).click();
   await p.fill('dialog [name="title"]', "Fresh import");
   await p.setInputFiles('dialog [name="book"]', {
     name: "adventure.pdf",
@@ -249,14 +259,25 @@ try {
   await click("finish:" + imported.id);
   await submit();
   await click("tab:Home");
-  await p.getByRole("heading", { name: "No active playthrough" }).waitFor();
+  await p.setViewportSize({ width: 375, height: 812 });
+  const available = p.getByRole("heading", { name: "Available adventures" });
+  await available.waitFor();
   await p.reload();
-  await p.getByRole("heading", { name: "No active playthrough" }).waitFor();
+  await available.waitFor();
+  const adventure = p
+    .locator(".adventure-card")
+    .filter({ hasText: "Fresh import" });
+  await adventure.locator(".custom-cover").waitFor();
+  assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   await p.getByRole("button", { name: "View journal" }).click();
   await p.getByRole("heading", { name: "Journal", exact: true }).waitFor();
   await click("cancel");
-  await click("start");
+  await adventure.getByRole("button", { name: "New playthrough" }).click();
   await p.getByRole("heading", { name: "New playthrough" }).waitFor();
+  assert.equal(
+    await p.locator("dialog select[name=book]").inputValue(),
+    imported.books[imported.id].adventureId,
+  );
   await click("cancel");
   assert.deepEqual(errors, []);
   console.log(

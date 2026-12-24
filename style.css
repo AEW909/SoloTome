@@ -297,6 +297,9 @@ a:focus-visible {
 .library-actions button {
   font-size: 13px;
 }
+.adventure-card h3 + .library-actions {
+  margin-top: 10px;
+}
 .wrap > .row {
   flex-wrap: wrap;
 }

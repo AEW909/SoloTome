@@ -142,6 +142,47 @@ export function runList(data, book) {
   }
   return html;
 }
+function adventureCard(id, adventure, body) {
+  return (
+    '<article class="saved adventure-card">' +
+    coverFrame(id, adventure) +
+    "<div><h3>" +
+    esc(adventure.title) +
+    "</h3>" +
+    body +
+    "</div></article>"
+  );
+}
+export function availableAdventures(data) {
+  const books = Object.entries(data.adventures);
+  const available = books.filter(([, book]) => !book.archived);
+  if (!available.length)
+    return (
+      '<section class="hero"><div><h1>Begin your story</h1>' +
+      "<p>Import a solo adventure PDF to start playing.</p>" +
+      actions(
+        btn("new", "Import PDF", "book-open", "primary"),
+        books.length
+          ? btn("tab:Adventures", "View archived adventures", "library")
+          : "",
+      ) +
+      "</div></section>"
+    );
+  return (
+    row("<h1>Available adventures</h1>", btn("new", "Add adventure", "plus")) +
+    '<div class="shelf">' +
+    available
+      .map(([id, book]) =>
+        adventureCard(
+          id,
+          book,
+          actions(btn("start:" + id, "New playthrough", "plus", "primary")),
+        ),
+      )
+      .join("") +
+    "</div>"
+  );
+}
 export function adventureList(data) {
   const books = Object.entries(data.adventures);
   const heading = row(
@@ -153,12 +194,10 @@ export function adventureList(data) {
     heading +
     shelves(books, (id, a) => {
       const list = runs(data, id);
-      return (
-        '<article class="saved adventure-card">' +
-        coverFrame(id, a) +
-        "<div><h3>" +
-        esc(a.title) +
-        "</h3><p>" +
+      return adventureCard(
+        id,
+        a,
+        "<p>" +
         list.filter(([, r]) => !r.completed).length +
         " in progress · " +
         list.filter(([, r]) => r.completed).length +
@@ -173,8 +212,7 @@ export function adventureList(data) {
               btn("start:" + id, "New", "plus"),
               btn("renameBook:" + id, "Edit"),
               btn("archiveBook:" + id, "Archive", "", "ghost"),
-            )) +
-        "</div></article>"
+            )),
       );
     })
   );

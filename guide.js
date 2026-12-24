@@ -9,7 +9,8 @@ export function openGuide() {
     `<div class="guide">
       <details open>
         <summary>Start a playthrough</summary>
-        <p>Open <strong>Adventures → Add adventure</strong> and choose a PDF from your own library. Pick a reusable character or set one up when you begin. You can enter stats by hand or import a D&amp;D Beyond character PDF.</p>
+        <p>If you have no active playthrough, <strong>Home</strong> shows your available adventures. Choose <strong>New playthrough</strong> on the adventure you want to play. If your library is empty, choose <strong>Import PDF</strong> on Home to add a solo adventure PDF from your own library.</p>
+        <p>Pick a reusable character or set one up when you begin. You can enter stats by hand or import a D&amp;D Beyond character PDF.</p>
       </details>
       <details>
         <summary>Read and navigate</summary>

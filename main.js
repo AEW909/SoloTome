@@ -13,6 +13,7 @@ import {
   heroName,
   runTitle,
   adventureList,
+  availableAdventures,
   recentPlaythroughs,
   runList,
   characterList,
@@ -282,36 +283,12 @@ function home() {
                   )) +
               "</div></section>" +
               recentPlaythroughs(data)
-            : homeWithoutRun()) +
+            : availableAdventures(data) + recentPlaythroughs(data, 3)) +
     (cloud ? accountBar() : tag("Local preview · Saved on this device")) +
     '<p class="dedication">Made with love for Sarah Wilkinson, using AI without stealing anyone’s work!</p>' +
     "</div>";
   icons();
-  if (screen === "Adventures" || screen === "Playthroughs")
-    showAdventureCovers();
-}
-function homeWithoutRun() {
-  const adventures = Object.values(data.adventures);
-  const active = adventures.some((book) => !book.archived);
-  if (!adventures.length)
-    return (
-      '<section class="hero"><div><h1>Begin your story</h1>' +
-      btn("new", "Import PDF", "book-open", "primary") +
-      "</div></section>"
-    );
-  return (
-    '<section class="hero"><div><h1>No active playthrough</h1>' +
-    (active
-      ? btn("start", "New playthrough", "plus", "primary")
-      : btn(
-          "tab:Adventures",
-          "View archived adventures",
-          "library",
-          "primary",
-        )) +
-    "</div></section>" +
-    recentPlaythroughs(data, 3)
-  );
+  showAdventureCovers();
 }
 const pos = () => b.pos[side];
 async function show(
